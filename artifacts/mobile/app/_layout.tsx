@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { setBaseUrl } from '@workspace/api-client-react';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { LeagueSelectionProvider } from '@/contexts/LeagueSelectionContext';
+import { ThemePreferenceProvider } from '@/contexts/ThemeContext';
 import {
   Inter_400Regular,
   Inter_500Medium,
@@ -68,17 +69,19 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <ErrorBoundary>
-        <QueryClientProvider client={queryClient}>
-          <GestureHandlerRootView>
-            <KeyboardProvider>
-              <LeagueSelectionProvider>
-                <RootLayoutNav />
-              </LeagueSelectionProvider>
-            </KeyboardProvider>
-          </GestureHandlerRootView>
-        </QueryClientProvider>
-      </ErrorBoundary>
+      <ThemePreferenceProvider>
+        <ErrorBoundary>
+          <QueryClientProvider client={queryClient}>
+            <GestureHandlerRootView>
+              <KeyboardProvider>
+                <LeagueSelectionProvider>
+                  <RootLayoutNav />
+                </LeagueSelectionProvider>
+              </KeyboardProvider>
+            </GestureHandlerRootView>
+          </QueryClientProvider>
+        </ErrorBoundary>
+      </ThemePreferenceProvider>
     </SafeAreaProvider>
   );
 }

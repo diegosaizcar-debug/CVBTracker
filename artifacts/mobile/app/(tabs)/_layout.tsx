@@ -28,6 +28,12 @@ function NativeTabLayout() {
         />
         <NativeTabs.Trigger.Label>Clasificación</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="settings">
+        <NativeTabs.Trigger.Icon
+          sf={{ default: "gearshape", selected: "gearshape.fill" }}
+        />
+        <NativeTabs.Trigger.Label>Ajustes</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
     </NativeTabs>
   );
 }
@@ -99,6 +105,22 @@ function ClassicTabLayout() {
             ) : (
               <Feather
                 name="bar-chart-2"
+                size={22}
+                color={focused ? colors.primary : colors.mutedForeground}
+              />
+            ),
+        }}
+      />
+      <Tabs.Screen
+        name="settings"
+        options={{
+          title: "Ajustes",
+          tabBarIcon: ({ color, focused }) =>
+            isIOS ? (
+              <SymbolView name="gearshape" tintColor={color} size={24} />
+            ) : (
+              <Feather
+                name="settings"
                 size={22}
                 color={focused ? colors.primary : colors.mutedForeground}
               />
