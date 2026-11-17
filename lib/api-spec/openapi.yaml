@@ -1,0 +1,209 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: competition
+    description: Competition data published by FVBCV
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /competition:
+    get:
+      operationId: getCompetition
+      tags: [competition]
+      summary: Get the competition calendar and standings
+      description: Returns the latest public matches and standings for all groups.
+      parameters:
+        - name: refresh
+          in: query
+          required: false
+          description: Bypass the one-hour cache and fetch the federation page again.
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: Competition calendar and standings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompetitionResponse"
+        "502":
+          description: The federation data could not be retrieved or parsed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+    CompetitionResponse:
+      type: object
+      properties:
+        competition:
+          type: string
+        sourceUrl:
+          type: string
+          format: uri
+        updatedAt:
+          type: string
+          format: date-time
+        stale:
+          type: boolean
+        groups:
+          type: array
+          items:
+            $ref: "#/components/schemas/CompetitionGroup"
+      required:
+        - competition
+        - sourceUrl
+        - updatedAt
+        - stale
+        - groups
+    CompetitionGroup:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        standings:
+          type: array
+          items:
+            $ref: "#/components/schemas/Standing"
+        matches:
+          type: array
+          items:
+            $ref: "#/components/schemas/Match"
+      required:
+        - id
+        - name
+        - standings
+        - matches
+    Standing:
+      type: object
+      properties:
+        position:
+          type: integer
+        team:
+          type: string
+        logo:
+          type: [string, "null"]
+          format: uri
+        played:
+          type: integer
+        wins3:
+          type: integer
+        wins2:
+          type: integer
+        losses1:
+          type: integer
+        losses0:
+          type: integer
+        noShows:
+          type: integer
+        setsFor:
+          type: integer
+        setsAgainst:
+          type: integer
+        pointsFor:
+          type: integer
+        pointsAgainst:
+          type: integer
+        points:
+          type: integer
+      required:
+        - position
+        - team
+        - logo
+        - played
+        - wins3
+        - wins2
+        - losses1
+        - losses0
+        - noShows
+        - setsFor
+        - setsAgainst
+        - pointsFor
+        - pointsAgainst
+        - points
+    Match:
+      type: object
+      properties:
+        id:
+          type: string
+        round:
+          type: [integer, "null"]
+        date:
+          type: [string, "null"]
+          format: date
+        time:
+          type: [string, "null"]
+        homeTeam:
+          type: string
+        homeLogo:
+          type: [string, "null"]
+          format: uri
+        awayTeam:
+          type: string
+        awayLogo:
+          type: [string, "null"]
+          format: uri
+        score:
+          type: [string, "null"]
+        venue:
+          type: [string, "null"]
+        status:
+          type: string
+          enum: [scheduled, finished, postponed, suspended, bye, unknown]
+        statusLabel:
+          type: string
+        changeNotice:
+          type: [string, "null"]
+      required:
+        - id
+        - round
+        - date
+        - time
+        - homeTeam
+        - homeLogo
+        - awayTeam
+        - awayLogo
+        - score
+        - venue
+        - status
+        - statusLabel
+        - changeNotice
+

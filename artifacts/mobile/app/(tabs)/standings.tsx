@@ -1,0 +1,509 @@
+import { Feather } from "@expo/vector-icons";
+import {
+  getCompetition,
+  getGetCompetitionQueryKey,
+  useGetCompetition,
+  type Standing,
+} from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import React, { useState } from "react";
+import {
+  ActivityIndicator,
+  Linking,
+  Platform,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LeagueControls, TeamLogo } from "@/components/LeagueControls";
+import { useLeagueSelection } from "@/contexts/LeagueSelectionContext";
+import { useColors } from "@/hooks/useColors";
+
+const HOUR_MS = 60 * 60 * 1000;
+type StandingRow = Standing;
+
+function StandingItem({
+  standing,
+  isFavorite,
+  onPress,
+}: {
+  standing: StandingRow;
+  isFavorite: boolean;
+  onPress: () => void;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${standing.team}, puesto ${standing.position}, ${standing.points} puntos`}
+      accessibilityState={{ selected: isFavorite }}
+      testID={`standing-${standing.position}`}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.standingRow,
+        {
+          backgroundColor: isFavorite ? colors.secondary : colors.card,
+          borderColor: isFavorite ? colors.accent : colors.border,
+          opacity: pressed ? 0.82 : 1,
+        },
+      ]}
+    >
+      <View style={[styles.rank, { backgroundColor: colors.secondary }]}>
+        <Text style={[styles.rankText, { color: colors.primary }]}>
+          {standing.position}
+        </Text>
+      </View>
+      <TeamLogo name={standing.team} logo={standing.logo} size={34} />
+      <View style={styles.teamDetails}>
+        <View style={styles.teamTitleRow}>
+          <Text
+            numberOfLines={2}
+            style={[styles.teamTitle, { color: colors.foreground }]}
+          >
+            {standing.team}
+          </Text>
+          {isFavorite ? (
+            <Feather name="star" size={13} color={colors.accent} />
+          ) : null}
+        </View>
+        <Text style={[styles.teamStats, { color: colors.mutedForeground }]}>
+          {standing.played} PJ · {standing.wins3} PG3 · {standing.wins2} PG2 ·{" "}
+          {standing.losses1} PP1 · {standing.losses0} PP0
+        </Text>
+        <Text style={[styles.setStats, { color: colors.mutedForeground }]}>
+          Sets {standing.setsFor}–{standing.setsAgainst}
+        </Text>
+      </View>
+      <View style={styles.pointsBlock}>
+        <Text style={[styles.pointsValue, { color: colors.primary }]}>
+          {standing.points}
+        </Text>
+        <Text style={[styles.pointsLabel, { color: colors.mutedForeground }]}>
+          PTS
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+export default function StandingsScreen() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
+  const { groupId, favoriteTeam, selectGroup, selectFavoriteTeam } =
+    useLeagueSelection();
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
+  const { data, error, isLoading, refetch } = useGetCompetition(
+    { refresh: false },
+    {
+      query: {
+        refetchInterval: HOUR_MS,
+        refetchIntervalInBackground: false,
+        refetchOnReconnect: true,
+        refetchOnWindowFocus: true,
+      },
+    },
+  );
+  const group = data?.groups.find((item) => item.id === groupId) ?? data?.groups[0];
+
+  const refreshNow = async () => {
+    setRefreshing(true);
+    setRefreshError(null);
+    try {
+      const freshData = await getCompetition({ refresh: true });
+      queryClient.setQueryData(
+        getGetCompetitionQueryKey({ refresh: false }),
+        freshData,
+      );
+    } catch {
+      setRefreshError("No se pudo actualizar ahora. Comprueba tu conexión e inténtalo de nuevo.");
+      await refetch();
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const updatedAt = data
+    ? new Date(data.updatedAt).toLocaleTimeString("es-ES", {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : null;
+  const sortedStandings = [...(group?.standings ?? [])].sort(
+    (a, b) => a.position - b.position,
+  );
+
+  return (
+    <View
+      style={[
+        styles.screen,
+        {
+          backgroundColor: colors.background,
+          paddingTop: Platform.OS === "web" ? Math.max(insets.top, 67) : insets.top,
+        },
+      ]}
+    >
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void refreshNow()}
+            tintColor={colors.accent}
+            colors={[colors.accent]}
+          />
+        }
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: Platform.OS === "web" ? 118 : 28 },
+        ]}
+      >
+        <View style={styles.topLine}>
+          <View>
+            <Text style={[styles.eyebrow, { color: colors.accent }]}>
+              FVBCV · TEMPORADA 2026/27
+            </Text>
+            <Text style={[styles.title, { color: colors.foreground }]}>
+              Clasificación
+            </Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Actualizar clasificación"
+            testID="refresh-standings"
+            onPress={() => void refreshNow()}
+            style={({ pressed }) => [
+              styles.refreshButton,
+              {
+                backgroundColor: colors.card,
+                borderColor: colors.border,
+                opacity: pressed ? 0.7 : 1,
+              },
+            ]}
+          >
+            <Feather name="refresh-cw" size={18} color={colors.primary} />
+          </Pressable>
+        </View>
+
+        <View style={styles.syncRow}>
+          <View
+            style={[
+              styles.syncDot,
+              { backgroundColor: data?.stale ? colors.destructive : colors.accent },
+            ]}
+          />
+          <Text style={[styles.syncText, { color: colors.mutedForeground }]}>
+            {data?.stale
+              ? "Sin conexión con la federación"
+              : updatedAt
+                ? `Actualizado a las ${updatedAt} · cada hora`
+                : "Actualización automática cada hora"}
+          </Text>
+        </View>
+        {data?.stale ? (
+          <View
+            style={[
+              styles.staleBanner,
+              { backgroundColor: colors.secondary, borderColor: colors.border },
+            ]}
+          >
+            <Feather name="alert-circle" size={16} color={colors.destructive} />
+            <Text style={[styles.staleText, { color: colors.foreground }]}>
+              Mostrando los últimos datos disponibles.
+            </Text>
+          </View>
+        ) : null}
+        {refreshError ? (
+          <Text style={[styles.inlineError, { color: colors.destructive }]}>
+            {refreshError}
+          </Text>
+        ) : null}
+
+        <LeagueControls
+          groups={data?.groups ?? []}
+          selectedGroupId={group?.id ?? groupId}
+          favoriteTeam={favoriteTeam}
+          onSelectGroup={selectGroup}
+          onSelectTeam={selectFavoriteTeam}
+        />
+
+        {isLoading ? (
+          <View style={styles.emptyState}>
+            <ActivityIndicator color={colors.accent} size="large" />
+            <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
+              Cargando clasificación
+            </Text>
+          </View>
+        ) : error ? (
+          <View style={styles.emptyState}>
+            <Feather name="wifi-off" size={26} color={colors.mutedForeground} />
+            <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
+              No se pudo cargar la clasificación
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              testID="retry-standings"
+              onPress={() => void refetch()}
+              style={({ pressed }) => [
+                styles.retryButton,
+                { backgroundColor: colors.primary, opacity: pressed ? 0.8 : 1 },
+              ]}
+            >
+              <Text style={[styles.retryText, { color: colors.primaryForeground }]}>
+                Reintentar
+              </Text>
+            </Pressable>
+          </View>
+        ) : group ? (
+          <>
+            <View style={styles.tableHeading}>
+              <View>
+                <Text style={[styles.groupTitle, { color: colors.foreground }]}>
+                  {group.name}
+                </Text>
+                <Text style={[styles.tableSubtitle, { color: colors.mutedForeground }]}>
+                  {sortedStandings.length} equipos · toca tu equipo para marcarlo
+                </Text>
+              </View>
+              <View style={[styles.pointsHeading, { backgroundColor: colors.secondary }]}>
+                <Text style={[styles.pointsHeadingText, { color: colors.primary }]}>
+                  PTS
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.standingsList}>
+              {sortedStandings.map((standing) => (
+                <StandingItem
+                  key={`${group.id}-${standing.position}-${standing.team}`}
+                  standing={standing}
+                  isFavorite={favoriteTeam === standing.team}
+                  onPress={() =>
+                    selectFavoriteTeam(
+                      favoriteTeam === standing.team ? null : standing.team,
+                    )
+                  }
+                />
+              ))}
+            </View>
+          </>
+        ) : (
+          <View style={styles.emptyState}>
+            <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
+              No hay clasificación disponible
+            </Text>
+          </View>
+        )}
+
+        {data ? (
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => void Linking.openURL(data.sourceUrl)}
+            style={({ pressed }) => [
+              styles.sourceLink,
+              { opacity: pressed ? 0.65 : 1 },
+            ]}
+          >
+            <Text style={[styles.sourceText, { color: colors.mutedForeground }]}>
+              Clasificación oficial · Federación de Voleibol de la Comunitat Valenciana
+            </Text>
+            <Feather name="external-link" size={13} color={colors.mutedForeground} />
+          </Pressable>
+        ) : null}
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
+  content: {
+    paddingHorizontal: 18,
+    paddingTop: 8,
+  },
+  topLine: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 3,
+  },
+  eyebrow: {
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 1.1,
+  },
+  title: {
+    fontSize: 30,
+    fontWeight: "700",
+    marginTop: 3,
+  },
+  refreshButton: {
+    width: 42,
+    height: 42,
+    borderWidth: 1,
+    borderRadius: 21,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  syncRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    marginTop: 5,
+    marginBottom: 18,
+  },
+  syncDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
+  syncText: {
+    fontSize: 12,
+  },
+  staleBanner: {
+    borderWidth: 1,
+    borderRadius: 12,
+    minHeight: 42,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 12,
+    marginBottom: 14,
+  },
+  staleText: {
+    fontSize: 12,
+    flex: 1,
+  },
+  inlineError: {
+    fontSize: 12,
+    marginTop: -8,
+    marginBottom: 12,
+  },
+  tableHeading: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 4,
+    marginBottom: 12,
+  },
+  groupTitle: {
+    fontSize: 20,
+    fontWeight: "700",
+  },
+  tableSubtitle: {
+    fontSize: 12,
+    marginTop: 3,
+  },
+  pointsHeading: {
+    borderRadius: 9,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  pointsHeadingText: {
+    fontSize: 10,
+    fontWeight: "700",
+  },
+  standingsList: {
+    gap: 8,
+  },
+  standingRow: {
+    minHeight: 77,
+    borderWidth: 1,
+    borderRadius: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 11,
+    paddingVertical: 10,
+  },
+  rank: {
+    width: 27,
+    height: 27,
+    borderRadius: 9,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  rankText: {
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  teamDetails: {
+    flex: 1,
+    minWidth: 0,
+  },
+  teamTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+  },
+  teamTitle: {
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "700",
+    flexShrink: 1,
+  },
+  teamStats: {
+    fontSize: 9,
+    marginTop: 3,
+  },
+  setStats: {
+    fontSize: 9,
+    marginTop: 2,
+  },
+  pointsBlock: {
+    minWidth: 35,
+    alignItems: "center",
+  },
+  pointsValue: {
+    fontSize: 20,
+    fontWeight: "800",
+  },
+  pointsLabel: {
+    fontSize: 8,
+    fontWeight: "700",
+    letterSpacing: 0.5,
+    marginTop: 1,
+  },
+  emptyState: {
+    minHeight: 190,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 11,
+  },
+  emptyTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    textAlign: "center",
+  },
+  retryButton: {
+    borderRadius: 12,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    marginTop: 5,
+  },
+  retryText: {
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  sourceLink: {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingHorizontal: 10,
+    marginTop: 9,
+  },
+  sourceText: {
+    fontSize: 10,
+    textAlign: "center",
+    flexShrink: 1,
+  },
+});

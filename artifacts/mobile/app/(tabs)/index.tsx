@@ -1,0 +1,651 @@
+import { Feather } from "@expo/vector-icons";
+import {
+  getCompetition,
+  getGetCompetitionQueryKey,
+  useGetCompetition,
+  type Match,
+} from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import React, { useMemo, useState } from "react";
+import {
+  ActivityIndicator,
+  FlatList,
+  Linking,
+  Platform,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LeagueControls, TeamLogo } from "@/components/LeagueControls";
+import { useColors } from "@/hooks/useColors";
+import { useLeagueSelection } from "@/contexts/LeagueSelectionContext";
+
+const HOUR_MS = 60 * 60 * 1000;
+type MatchFilter = "upcoming" | "results" | "all";
+
+function formatMatchDate(value: string | null): string {
+  if (!value) return "Fecha pendiente";
+  return new Date(value).toLocaleDateString("es-ES", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
+}
+
+function MatchCard({ match }: { match: Match }) {
+  const colors = useColors();
+  const isCritical = match.status === "postponed" || match.status === "suspended";
+  const score = match.score?.split("(")[0]?.trim();
+
+  return (
+    <View
+      testID={`match-${match.id}`}
+      style={[
+        styles.matchCard,
+        { backgroundColor: colors.card, borderColor: colors.border },
+      ]}
+    >
+      <View style={styles.matchMeta}>
+        <View style={styles.dateCopy}>
+          <Text style={[styles.round, { color: colors.primary }]}>
+            {match.round ? `Jornada ${match.round}` : "Liga"}
+          </Text>
+          <Text style={[styles.dateText, { color: colors.mutedForeground }]}>
+            {formatMatchDate(match.date)}
+            {match.time ? ` · ${match.time}` : ""}
+          </Text>
+        </View>
+        <View
+          style={[
+            styles.statusBadge,
+            {
+              backgroundColor: isCritical ? colors.destructive : colors.secondary,
+            },
+          ]}
+        >
+          <Text
+            style={[
+              styles.statusText,
+              {
+                color: isCritical
+                  ? colors.destructiveForeground
+                  : colors.secondaryForeground,
+              },
+            ]}
+          >
+            {match.statusLabel}
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.teamsRow}>
+        <View style={styles.teamBlock}>
+          <TeamLogo name={match.homeTeam} logo={match.homeLogo} size={34} />
+          <Text
+            numberOfLines={2}
+            style={[styles.teamName, { color: colors.foreground }]}
+          >
+            {match.homeTeam}
+          </Text>
+        </View>
+        <View style={styles.scoreBlock}>
+          <Text style={[styles.scoreText, { color: colors.foreground }]}>
+            {score ?? (isCritical ? "—" : "vs")}
+          </Text>
+          {match.score?.includes("(") ? (
+            <Text
+              numberOfLines={1}
+              style={[styles.setScore, { color: colors.mutedForeground }]}
+            >
+              {match.score.slice(match.score.indexOf("("))}
+            </Text>
+          ) : null}
+        </View>
+        <View style={styles.teamBlock}>
+          <TeamLogo name={match.awayTeam} logo={match.awayLogo} size={34} />
+          <Text
+            numberOfLines={2}
+            style={[styles.teamName, { color: colors.foreground }]}
+          >
+            {match.awayTeam}
+          </Text>
+        </View>
+      </View>
+
+      {match.changeNotice ? (
+        <View
+          style={[
+            styles.changeNotice,
+            { backgroundColor: colors.accent + "1A" },
+          ]}
+        >
+          <Feather name="bell" size={13} color={colors.accent} />
+          <Text style={[styles.changeNoticeText, { color: colors.accent }]}>
+            {match.changeNotice}
+          </Text>
+        </View>
+      ) : null}
+      {match.venue ? (
+        <View style={styles.venueRow}>
+          <Feather name="map-pin" size={13} color={colors.mutedForeground} />
+          <Text
+            numberOfLines={1}
+            style={[styles.venueText, { color: colors.mutedForeground }]}
+          >
+            {match.venue}
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+export default function MatchesScreen() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
+  const { groupId, favoriteTeam, selectGroup, selectFavoriteTeam } =
+    useLeagueSelection();
+  const [filter, setFilter] = useState<MatchFilter>("upcoming");
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
+  const { data, error, isLoading, refetch } = useGetCompetition(
+    { refresh: false },
+    {
+      query: {
+        refetchInterval: HOUR_MS,
+        refetchIntervalInBackground: false,
+        refetchOnReconnect: true,
+        refetchOnWindowFocus: true,
+      },
+    },
+  );
+
+  const group = data?.groups.find((item) => item.id === groupId) ?? data?.groups[0];
+  const matches = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const selectedMatches = (group?.matches ?? []).filter((match) => {
+      if (
+        favoriteTeam &&
+        match.homeTeam !== favoriteTeam &&
+        match.awayTeam !== favoriteTeam
+      ) {
+        return false;
+      }
+      if (filter === "results") return match.status === "finished";
+      if (filter === "upcoming") {
+        if (match.status === "postponed" || match.status === "suspended") return true;
+        if (match.status === "finished") return false;
+        return !match.date || new Date(match.date).getTime() >= today.getTime();
+      }
+      return true;
+    });
+
+    return selectedMatches.sort((a, b) => {
+      const first = a.date ? new Date(a.date).getTime() : Number.MAX_SAFE_INTEGER;
+      const second = b.date ? new Date(b.date).getTime() : Number.MAX_SAFE_INTEGER;
+      return filter === "results" ? second - first : first - second;
+    });
+  }, [filter, favoriteTeam, group]);
+
+  const refreshNow = async () => {
+    setRefreshing(true);
+    setRefreshError(null);
+    try {
+      const freshData = await getCompetition({ refresh: true });
+      queryClient.setQueryData(
+        getGetCompetitionQueryKey({ refresh: false }),
+        freshData,
+      );
+    } catch {
+      setRefreshError("No se pudo actualizar ahora. Comprueba tu conexión e inténtalo de nuevo.");
+      await refetch();
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const updatedAt = data
+    ? new Date(data.updatedAt).toLocaleTimeString("es-ES", {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : null;
+  const filters: { key: MatchFilter; label: string }[] = [
+    { key: "upcoming", label: "Próximos" },
+    { key: "results", label: "Resultados" },
+    { key: "all", label: "Todos" },
+  ];
+
+  const header = (
+    <View>
+      <View style={styles.topLine}>
+        <View>
+          <Text style={[styles.eyebrow, { color: colors.accent }]}>
+            FVBCV · TEMPORADA 2026/27
+          </Text>
+          <Text style={[styles.title, { color: colors.foreground }]}>
+            Partidos
+          </Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Actualizar partidos"
+          testID="refresh-matches"
+          onPress={() => void refreshNow()}
+          style={({ pressed }) => [
+            styles.refreshButton,
+            { backgroundColor: colors.card, borderColor: colors.border, opacity: pressed ? 0.7 : 1 },
+          ]}
+        >
+          <Feather name="refresh-cw" size={18} color={colors.primary} />
+        </Pressable>
+      </View>
+
+      <View style={styles.syncRow}>
+        <View
+          style={[
+            styles.syncDot,
+            { backgroundColor: data?.stale ? colors.destructive : colors.accent },
+          ]}
+        />
+        <Text style={[styles.syncText, { color: colors.mutedForeground }]}>
+          {data?.stale
+            ? "Sin conexión con la federación"
+            : updatedAt
+              ? `Actualizado a las ${updatedAt} · cada hora`
+              : "Actualización automática cada hora"}
+        </Text>
+      </View>
+
+      {data?.stale ? (
+        <View
+          style={[
+            styles.staleBanner,
+            { backgroundColor: colors.secondary, borderColor: colors.border },
+          ]}
+        >
+          <Feather name="alert-circle" size={16} color={colors.destructive} />
+          <Text style={[styles.staleText, { color: colors.foreground }]}>
+            Mostrando los últimos datos disponibles.
+          </Text>
+        </View>
+      ) : null}
+      {refreshError ? (
+        <Text style={[styles.inlineError, { color: colors.destructive }]}>
+          {refreshError}
+        </Text>
+      ) : null}
+
+      <LeagueControls
+        groups={data?.groups ?? []}
+        selectedGroupId={group?.id ?? groupId}
+        favoriteTeam={favoriteTeam}
+        onSelectGroup={selectGroup}
+        onSelectTeam={selectFavoriteTeam}
+      />
+
+      <View style={[styles.filterBar, { backgroundColor: colors.secondary }]}>
+        {filters.map((item) => {
+          const active = filter === item.key;
+          return (
+            <Pressable
+              key={item.key}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              testID={`match-filter-${item.key}`}
+              onPress={() => setFilter(item.key)}
+              style={[
+                styles.filterItem,
+                active && { backgroundColor: colors.card },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.filterText,
+                  { color: active ? colors.foreground : colors.mutedForeground },
+                ]}
+              >
+                {item.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {favoriteTeam ? (
+        <Text style={[styles.favoriteCaption, { color: colors.mutedForeground }]}>
+          Mostrando los partidos de {favoriteTeam}
+        </Text>
+      ) : null}
+    </View>
+  );
+
+  const emptyContent = isLoading ? (
+    <View style={styles.emptyState}>
+      <ActivityIndicator color={colors.accent} size="large" />
+      <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
+        Cargando datos oficiales
+      </Text>
+      <Text style={[styles.emptyCaption, { color: colors.mutedForeground }]}>
+        Consultando calendario y resultados de la federación.
+      </Text>
+    </View>
+  ) : error ? (
+    <View style={styles.emptyState}>
+      <Feather name="wifi-off" size={26} color={colors.mutedForeground} />
+      <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
+        No se pudieron cargar los partidos
+      </Text>
+      <Text style={[styles.emptyCaption, { color: colors.mutedForeground }]}>
+        Revisa tu conexión e inténtalo otra vez.
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        testID="retry-matches"
+        onPress={() => void refetch()}
+        style={({ pressed }) => [
+          styles.retryButton,
+          { backgroundColor: colors.primary, opacity: pressed ? 0.8 : 1 },
+        ]}
+      >
+        <Text style={[styles.retryText, { color: colors.primaryForeground }]}>
+          Reintentar
+        </Text>
+      </Pressable>
+    </View>
+  ) : (
+    <View style={styles.emptyState}>
+      <Feather name="calendar" size={26} color={colors.mutedForeground} />
+      <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
+        No hay partidos en esta vista
+      </Text>
+      <Text style={[styles.emptyCaption, { color: colors.mutedForeground }]}>
+        Prueba con otro filtro o cambia de grupo.
+      </Text>
+    </View>
+  );
+
+  return (
+    <View
+      style={[
+        styles.screen,
+        {
+          backgroundColor: colors.background,
+          paddingTop: Platform.OS === "web" ? Math.max(insets.top, 67) : insets.top,
+        },
+      ]}
+    >
+      <FlatList
+        data={matches}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => <MatchCard match={item} />}
+        ListHeaderComponent={header}
+        ListEmptyComponent={emptyContent}
+        ListFooterComponent={
+          data ? (
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => void Linking.openURL(data.sourceUrl)}
+              style={({ pressed }) => [
+                styles.sourceLink,
+                { opacity: pressed ? 0.65 : 1 },
+              ]}
+            >
+              <Text style={[styles.sourceText, { color: colors.mutedForeground }]}>
+                Datos oficiales · Federación de Voleibol de la Comunitat Valenciana
+              </Text>
+              <Feather name="external-link" size={13} color={colors.mutedForeground} />
+            </Pressable>
+          ) : undefined
+        }
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void refreshNow()}
+            tintColor={colors.accent}
+            colors={[colors.accent]}
+          />
+        }
+        contentContainerStyle={[
+          styles.listContent,
+          {
+            paddingBottom: Platform.OS === "web" ? 118 : 28,
+            flexGrow: matches.length === 0 ? 1 : undefined,
+          },
+        ]}
+        showsVerticalScrollIndicator={false}
+        scrollEnabled={matches.length > 0 || Boolean(data) || isLoading || Boolean(error)}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
+  listContent: {
+    paddingHorizontal: 18,
+    paddingTop: 8,
+  },
+  topLine: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 3,
+  },
+  eyebrow: {
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 1.1,
+  },
+  title: {
+    fontSize: 30,
+    fontWeight: "700",
+    marginTop: 3,
+  },
+  refreshButton: {
+    width: 42,
+    height: 42,
+    borderWidth: 1,
+    borderRadius: 21,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  syncRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    marginTop: 5,
+    marginBottom: 18,
+  },
+  syncDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
+  syncText: {
+    fontSize: 12,
+  },
+  staleBanner: {
+    borderWidth: 1,
+    borderRadius: 12,
+    minHeight: 42,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 12,
+    marginBottom: 14,
+  },
+  staleText: {
+    fontSize: 12,
+    flex: 1,
+  },
+  inlineError: {
+    fontSize: 12,
+    marginTop: -8,
+    marginBottom: 12,
+  },
+  filterBar: {
+    flexDirection: "row",
+    borderRadius: 13,
+    padding: 4,
+    marginTop: 1,
+    marginBottom: 14,
+  },
+  filterItem: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 9,
+    borderRadius: 10,
+  },
+  filterText: {
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  favoriteCaption: {
+    fontSize: 12,
+    marginTop: -8,
+    marginBottom: 12,
+  },
+  matchCard: {
+    borderWidth: 1,
+    borderRadius: 18,
+    padding: 14,
+    marginBottom: 11,
+  },
+  matchMeta: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 8,
+    marginBottom: 14,
+  },
+  dateCopy: {
+    flex: 1,
+  },
+  round: {
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 0.3,
+    textTransform: "uppercase",
+  },
+  dateText: {
+    fontSize: 12,
+    marginTop: 3,
+    textTransform: "capitalize",
+  },
+  statusBadge: {
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  statusText: {
+    fontSize: 10,
+    fontWeight: "700",
+  },
+  teamsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 6,
+  },
+  teamBlock: {
+    flex: 1,
+    minWidth: 0,
+    alignItems: "center",
+    gap: 7,
+  },
+  teamName: {
+    fontSize: 11,
+    fontWeight: "600",
+    lineHeight: 15,
+    textAlign: "center",
+  },
+  scoreBlock: {
+    minWidth: 58,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  scoreText: {
+    fontSize: 17,
+    fontWeight: "700",
+    textAlign: "center",
+  },
+  setScore: {
+    fontSize: 8,
+    marginTop: 3,
+    maxWidth: 68,
+  },
+  changeNotice: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    borderRadius: 9,
+    paddingHorizontal: 9,
+    paddingVertical: 7,
+    marginTop: 12,
+  },
+  changeNoticeText: {
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  venueRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 11,
+  },
+  venueText: {
+    fontSize: 11,
+    flex: 1,
+  },
+  emptyState: {
+    flex: 1,
+    minHeight: 240,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 18,
+    gap: 9,
+  },
+  emptyTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    textAlign: "center",
+    marginTop: 4,
+  },
+  emptyCaption: {
+    fontSize: 13,
+    lineHeight: 19,
+    textAlign: "center",
+  },
+  retryButton: {
+    borderRadius: 12,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    marginTop: 5,
+  },
+  retryText: {
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  sourceLink: {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingHorizontal: 10,
+    marginTop: 3,
+  },
+  sourceText: {
+    fontSize: 10,
+    textAlign: "center",
+    flexShrink: 1,
+  },
+});
