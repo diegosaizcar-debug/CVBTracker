@@ -8,7 +8,7 @@
     "splash": {
       "image": "./assets/images/icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#f2f6fa"
+      "backgroundColor": "#f2f3e9"
     },
     "scheme": "mobile",
     "userInterfaceStyle": "automatic",

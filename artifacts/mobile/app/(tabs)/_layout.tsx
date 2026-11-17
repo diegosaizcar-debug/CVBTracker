@@ -45,14 +45,16 @@ function ClassicTabLayout() {
       screenOptions={{
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.mutedForeground,
-        headerShown: true,
+        headerShown: false,
         tabBarStyle: {
           position: 'absolute',
           backgroundColor: isIOS ? 'transparent' : colors.background,
-          borderTopWidth: isWeb ? 1 : 0,
+          borderTopWidth: 1,
           borderTopColor: colors.border,
           elevation: 0,
-          ...(isWeb ? { height: 84 } : { paddingBottom: insets.bottom }),
+          ...(isWeb
+            ? { height: 82, paddingTop: 7 }
+            : { paddingBottom: insets.bottom }),
         },
         tabBarBackground: () =>
           isIOS ? (

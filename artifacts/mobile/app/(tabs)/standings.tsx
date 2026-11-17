@@ -48,12 +48,31 @@ function StandingItem({
         {
           backgroundColor: isFavorite ? colors.secondary : colors.card,
           borderColor: isFavorite ? colors.accent : colors.border,
+          borderLeftColor: isFavorite ? colors.accent : colors.border,
           opacity: pressed ? 0.82 : 1,
         },
       ]}
     >
-      <View style={[styles.rank, { backgroundColor: colors.secondary }]}>
-        <Text style={[styles.rankText, { color: colors.primary }]}>
+      <View
+        style={[
+          styles.rank,
+          {
+            backgroundColor:
+              standing.position === 1 ? colors.accent : colors.secondary,
+          },
+        ]}
+      >
+        <Text
+          style={[
+            styles.rankText,
+            {
+              color:
+                standing.position === 1
+                  ? colors.accentForeground
+                  : colors.primary,
+            },
+          ]}
+        >
           {standing.position}
         </Text>
       </View>
@@ -144,7 +163,7 @@ export default function StandingsScreen() {
         styles.screen,
         {
           backgroundColor: colors.background,
-          paddingTop: Platform.OS === "web" ? Math.max(insets.top, 67) : insets.top,
+          paddingTop: Platform.OS === "web" ? Math.max(insets.top, 22) : insets.top + 8,
         },
       ]}
     >
@@ -165,12 +184,15 @@ export default function StandingsScreen() {
       >
         <View style={styles.topLine}>
           <View>
-            <Text style={[styles.eyebrow, { color: colors.accent }]}>
+            <Text style={[styles.eyebrow, { color: colors.primary }]}>
               FVBCV · TEMPORADA 2026/27
             </Text>
-            <Text style={[styles.title, { color: colors.foreground }]}>
-              Clasificación
-            </Text>
+            <View style={styles.titleRow}>
+              <View style={[styles.titleMark, { backgroundColor: colors.accent }]} />
+              <Text style={[styles.title, { color: colors.foreground }]}>
+                Clasificación
+              </Text>
+            </View>
           </View>
           <Pressable
             accessibilityRole="button"
@@ -180,13 +202,13 @@ export default function StandingsScreen() {
             style={({ pressed }) => [
               styles.refreshButton,
               {
-                backgroundColor: colors.card,
-                borderColor: colors.border,
+                backgroundColor: colors.accent,
+                borderColor: colors.accent,
                 opacity: pressed ? 0.7 : 1,
               },
             ]}
           >
-            <Feather name="refresh-cw" size={18} color={colors.primary} />
+            <Feather name="refresh-cw" size={18} color={colors.accentForeground} />
           </Pressable>
         </View>
 
@@ -261,7 +283,12 @@ export default function StandingsScreen() {
           </View>
         ) : group ? (
           <>
-            <View style={styles.tableHeading}>
+            <View
+              style={[
+                styles.tableHeading,
+                { borderBottomColor: colors.border },
+              ]}
+            >
               <View>
                 <Text style={[styles.groupTitle, { color: colors.foreground }]}>
                   {group.name}
@@ -270,8 +297,8 @@ export default function StandingsScreen() {
                   {sortedStandings.length} equipos · toca tu equipo para marcarlo
                 </Text>
               </View>
-              <View style={[styles.pointsHeading, { backgroundColor: colors.secondary }]}>
-                <Text style={[styles.pointsHeadingText, { color: colors.primary }]}>
+              <View style={[styles.pointsHeading, { backgroundColor: colors.accent }]}>
+                <Text style={[styles.pointsHeadingText, { color: colors.accentForeground }]}>
                   PTS
                 </Text>
               </View>
@@ -325,14 +352,25 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    paddingHorizontal: 18,
-    paddingTop: 8,
+    paddingHorizontal: 20,
+    paddingTop: 10,
   },
   topLine: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 3,
+    marginBottom: 5,
+  },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginTop: 3,
+  },
+  titleMark: {
+    width: 5,
+    height: 29,
+    borderRadius: 3,
   },
   eyebrow: {
     fontSize: 10,
@@ -340,15 +378,15 @@ const styles = StyleSheet.create({
     letterSpacing: 1.1,
   },
   title: {
-    fontSize: 30,
-    fontWeight: "700",
-    marginTop: 3,
+    fontSize: 32,
+    fontWeight: "800",
+    letterSpacing: -0.8,
   },
   refreshButton: {
-    width: 42,
-    height: 42,
+    width: 44,
+    height: 44,
     borderWidth: 1,
-    borderRadius: 21,
+    borderRadius: 13,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -392,6 +430,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginTop: 4,
     marginBottom: 12,
+    paddingBottom: 11,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   groupTitle: {
     fontSize: 20,
@@ -416,7 +456,8 @@ const styles = StyleSheet.create({
   standingRow: {
     minHeight: 77,
     borderWidth: 1,
-    borderRadius: 16,
+    borderLeftWidth: 3,
+    borderRadius: 13,
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
@@ -450,11 +491,11 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   teamStats: {
-    fontSize: 9,
+    fontSize: 10,
     marginTop: 3,
   },
   setStats: {
-    fontSize: 9,
+    fontSize: 10,
     marginTop: 2,
   },
   pointsBlock: {

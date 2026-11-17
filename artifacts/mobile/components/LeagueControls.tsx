@@ -68,8 +68,8 @@ export function LeagueControls({
               style={({ pressed }) => [
                 styles.groupPill,
                 {
-                  backgroundColor: active ? colors.primary : colors.card,
-                  borderColor: active ? colors.primary : colors.border,
+                  backgroundColor: active ? colors.accent : colors.card,
+                  borderColor: active ? colors.accent : colors.border,
                   opacity: pressed ? 0.78 : 1,
                 },
               ]}
@@ -77,7 +77,7 @@ export function LeagueControls({
               <Text
                 style={[
                   styles.groupText,
-                  { color: active ? colors.primaryForeground : colors.foreground },
+                  { color: active ? colors.accentForeground : colors.foreground },
                 ]}
               >
                 {group.name}
@@ -246,7 +246,7 @@ const styles = StyleSheet.create({
   },
   groupPill: {
     borderWidth: 1,
-    borderRadius: 20,
+    borderRadius: 11,
     paddingHorizontal: 16,
     paddingVertical: 9,
   },
@@ -257,7 +257,7 @@ const styles = StyleSheet.create({
   teamSelector: {
     minHeight: 48,
     borderWidth: 1,
-    borderRadius: 14,
+    borderRadius: 12,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   backdrop: {
-    backgroundColor: "rgba(4, 18, 30, 0.55)",
+    backgroundColor: "rgba(5, 12, 7, 0.64)",
   },
   sheet: {
     borderTopLeftRadius: 24,

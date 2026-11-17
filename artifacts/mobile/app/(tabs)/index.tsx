@@ -45,7 +45,11 @@ function MatchCard({ match }: { match: Match }) {
       testID={`match-${match.id}`}
       style={[
         styles.matchCard,
-        { backgroundColor: colors.card, borderColor: colors.border },
+        {
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+          borderLeftColor: colors.accent,
+        },
       ]}
     >
       <View style={styles.matchMeta}>
@@ -92,7 +96,7 @@ function MatchCard({ match }: { match: Match }) {
           </Text>
         </View>
         <View style={styles.scoreBlock}>
-          <Text style={[styles.scoreText, { color: colors.foreground }]}>
+          <Text style={[styles.scoreText, { color: colors.primary }]}>
             {score ?? (isCritical ? "—" : "vs")}
           </Text>
           {match.score?.includes("(") ? (
@@ -119,11 +123,11 @@ function MatchCard({ match }: { match: Match }) {
         <View
           style={[
             styles.changeNotice,
-            { backgroundColor: colors.accent + "1A" },
+            { backgroundColor: colors.secondary },
           ]}
         >
-          <Feather name="bell" size={13} color={colors.accent} />
-          <Text style={[styles.changeNoticeText, { color: colors.accent }]}>
+          <Feather name="bell" size={13} color={colors.primary} />
+          <Text style={[styles.changeNoticeText, { color: colors.primary }]}>
             {match.changeNotice}
           </Text>
         </View>
@@ -225,12 +229,13 @@ export default function MatchesScreen() {
     <View>
       <View style={styles.topLine}>
         <View>
-          <Text style={[styles.eyebrow, { color: colors.accent }]}>
+          <Text style={[styles.eyebrow, { color: colors.primary }]}>
             FVBCV · TEMPORADA 2026/27
           </Text>
-          <Text style={[styles.title, { color: colors.foreground }]}>
-            Partidos
-          </Text>
+          <View style={styles.titleRow}>
+            <View style={[styles.titleMark, { backgroundColor: colors.accent }]} />
+            <Text style={[styles.title, { color: colors.foreground }]}>Partidos</Text>
+          </View>
         </View>
         <Pressable
           accessibilityRole="button"
@@ -239,10 +244,14 @@ export default function MatchesScreen() {
           onPress={() => void refreshNow()}
           style={({ pressed }) => [
             styles.refreshButton,
-            { backgroundColor: colors.card, borderColor: colors.border, opacity: pressed ? 0.7 : 1 },
+            {
+              backgroundColor: colors.accent,
+              borderColor: colors.accent,
+              opacity: pressed ? 0.7 : 1,
+            },
           ]}
         >
-          <Feather name="refresh-cw" size={18} color={colors.primary} />
+          <Feather name="refresh-cw" size={18} color={colors.accentForeground} />
         </Pressable>
       </View>
 
@@ -301,13 +310,17 @@ export default function MatchesScreen() {
               onPress={() => setFilter(item.key)}
               style={[
                 styles.filterItem,
-                active && { backgroundColor: colors.card },
+                active && { backgroundColor: colors.accent },
               ]}
             >
               <Text
                 style={[
                   styles.filterText,
-                  { color: active ? colors.foreground : colors.mutedForeground },
+                  {
+                    color: active
+                      ? colors.accentForeground
+                      : colors.mutedForeground,
+                  },
                 ]}
               >
                 {item.label}
@@ -375,7 +388,7 @@ export default function MatchesScreen() {
         styles.screen,
         {
           backgroundColor: colors.background,
-          paddingTop: Platform.OS === "web" ? Math.max(insets.top, 67) : insets.top,
+          paddingTop: Platform.OS === "web" ? Math.max(insets.top, 22) : insets.top + 8,
         },
       ]}
     >
@@ -429,14 +442,25 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   listContent: {
-    paddingHorizontal: 18,
-    paddingTop: 8,
+    paddingHorizontal: 20,
+    paddingTop: 10,
   },
   topLine: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 3,
+    marginBottom: 5,
+  },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginTop: 3,
+  },
+  titleMark: {
+    width: 5,
+    height: 29,
+    borderRadius: 3,
   },
   eyebrow: {
     fontSize: 10,
@@ -444,15 +468,15 @@ const styles = StyleSheet.create({
     letterSpacing: 1.1,
   },
   title: {
-    fontSize: 30,
-    fontWeight: "700",
-    marginTop: 3,
+    fontSize: 32,
+    fontWeight: "800",
+    letterSpacing: -0.8,
   },
   refreshButton: {
-    width: 42,
-    height: 42,
+    width: 44,
+    height: 44,
     borderWidth: 1,
-    borderRadius: 21,
+    borderRadius: 13,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -492,7 +516,7 @@ const styles = StyleSheet.create({
   },
   filterBar: {
     flexDirection: "row",
-    borderRadius: 13,
+    borderRadius: 12,
     padding: 4,
     marginTop: 1,
     marginBottom: 14,
@@ -502,7 +526,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 9,
-    borderRadius: 10,
+    borderRadius: 9,
   },
   filterText: {
     fontSize: 12,
@@ -515,9 +539,11 @@ const styles = StyleSheet.create({
   },
   matchCard: {
     borderWidth: 1,
-    borderRadius: 18,
+    borderLeftWidth: 4,
+    borderRadius: 14,
     padding: 14,
     marginBottom: 11,
+    elevation: 1,
   },
   matchMeta: {
     flexDirection: "row",
@@ -573,8 +599,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   scoreText: {
-    fontSize: 17,
-    fontWeight: "700",
+    fontSize: 19,
+    fontWeight: "800",
     textAlign: "center",
   },
   setScore: {
