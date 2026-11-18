@@ -14,6 +14,7 @@ import {
   Platform,
   Pressable,
   RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -154,6 +155,7 @@ export default function MatchesScreen() {
   const { groupId, favoriteTeam, selectGroup, selectFavoriteTeam } =
     useLeagueSelection();
   const [filter, setFilter] = useState<MatchFilter>("upcoming");
+  const [selectedRound, setSelectedRound] = useState<number | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const { data, error, isLoading, refetch } = useGetCompetition(
@@ -169,10 +171,22 @@ export default function MatchesScreen() {
   );
 
   const group = data?.groups.find((item) => item.id === groupId) ?? data?.groups[0];
+  const rounds = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          (group?.matches ?? [])
+            .map((match) => match.round)
+            .filter((round): round is number => round !== null),
+        ),
+      ).sort((a, b) => a - b),
+    [group],
+  );
   const matches = useMemo(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const selectedMatches = (group?.matches ?? []).filter((match) => {
+      if (selectedRound !== null && match.round !== selectedRound) return false;
       if (
         favoriteTeam &&
         match.homeTeam !== favoriteTeam &&
@@ -194,7 +208,7 @@ export default function MatchesScreen() {
       const second = b.date ? new Date(b.date).getTime() : Number.MAX_SAFE_INTEGER;
       return filter === "results" ? second - first : first - second;
     });
-  }, [filter, favoriteTeam, group]);
+  }, [filter, favoriteTeam, group, selectedRound]);
 
   const refreshNow = async () => {
     setRefreshing(true);
@@ -294,9 +308,101 @@ export default function MatchesScreen() {
         groups={data?.groups ?? []}
         selectedGroupId={group?.id ?? groupId}
         favoriteTeam={favoriteTeam}
-        onSelectGroup={selectGroup}
+        onSelectGroup={(nextGroupId) => {
+          selectGroup(nextGroupId);
+          setSelectedRound(null);
+          setFilter("upcoming");
+        }}
         onSelectTeam={selectFavoriteTeam}
       />
+
+      <View style={styles.roundSection}>
+        <View style={styles.roundHeader}>
+          <Text style={[styles.roundSectionTitle, { color: colors.foreground }]}>
+            JORNADAS
+          </Text>
+          <Text style={[styles.roundCount, { color: colors.mutedForeground }]}>
+            {selectedRound === null
+              ? `${rounds.length} jornadas`
+              : `Jornada ${selectedRound} de ${rounds.length}`}
+          </Text>
+        </View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.roundList}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Ver todas las jornadas"
+            accessibilityState={{ selected: selectedRound === null }}
+            testID="round-all"
+            onPress={() => {
+              setSelectedRound(null);
+              setFilter("all");
+            }}
+            style={[
+              styles.roundChip,
+              {
+                backgroundColor:
+                  selectedRound === null ? colors.accent : colors.card,
+                borderColor:
+                  selectedRound === null ? colors.accent : colors.border,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.roundChipText,
+                {
+                  color:
+                    selectedRound === null
+                      ? colors.accentForeground
+                      : colors.mutedForeground,
+                },
+              ]}
+            >
+              Todas
+            </Text>
+          </Pressable>
+          {rounds.map((round) => {
+            const active = selectedRound === round;
+            return (
+              <Pressable
+                key={round}
+                accessibilityRole="button"
+                accessibilityLabel={`Ver jornada ${round}`}
+                accessibilityState={{ selected: active }}
+                testID={`round-${round}`}
+                onPress={() => {
+                  setSelectedRound(round);
+                  setFilter("all");
+                }}
+                style={[
+                  styles.roundChip,
+                  {
+                    backgroundColor: active ? colors.accent : colors.card,
+                    borderColor: active ? colors.accent : colors.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.roundChipText,
+                    {
+                      color: active
+                        ? colors.accentForeground
+                        : colors.foreground,
+                    },
+                  ]}
+                >
+                  J{round}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
 
       <View style={[styles.filterBar, { backgroundColor: colors.secondary }]}>
         {filters.map((item) => {
@@ -494,6 +600,42 @@ const styles = StyleSheet.create({
   },
   syncText: {
     fontSize: 12,
+  },
+  roundSection: {
+    marginTop: -4,
+    marginBottom: 12,
+  },
+  roundHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 8,
+  },
+  roundSectionTitle: {
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 1,
+  },
+  roundCount: {
+    fontSize: 10,
+    fontWeight: "600",
+  },
+  roundList: {
+    gap: 7,
+    paddingRight: 12,
+  },
+  roundChip: {
+    minWidth: 42,
+    height: 36,
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 11,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  roundChipText: {
+    fontSize: 11,
+    fontWeight: "800",
   },
   staleBanner: {
     borderWidth: 1,

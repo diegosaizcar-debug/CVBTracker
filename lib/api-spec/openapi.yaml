@@ -30,8 +30,8 @@ paths:
     get:
       operationId: getCompetition
       tags: [competition]
-      summary: Get the competition calendar and standings
-      description: Returns the latest public matches and standings for all groups.
+      summary: Get the full competition calendar and standings
+      description: Returns all published rounds and standings for every group.
       parameters:
         - name: refresh
           in: query

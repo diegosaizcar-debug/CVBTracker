@@ -85,14 +85,14 @@ export default function SettingsScreen() {
         <View
           style={[
             styles.introCard,
-            { backgroundColor: colors.primary, borderColor: colors.primary },
+            { backgroundColor: colors.card, borderColor: colors.border },
           ]}
         >
           <View style={styles.introCopy}>
             <Text
               style={[
                 styles.introEyebrow,
-                { color: colors.primaryForeground, opacity: 0.78 },
+                { color: colors.accent },
               ]}
             >
               APARIENCIA
@@ -100,7 +100,7 @@ export default function SettingsScreen() {
             <Text
               style={[
                 styles.introTitle,
-                { color: colors.primaryForeground },
+                { color: colors.foreground },
               ]}
             >
               Ponle tus colores
@@ -108,7 +108,7 @@ export default function SettingsScreen() {
             <Text
               style={[
                 styles.introDescription,
-                { color: colors.primaryForeground, opacity: 0.82 },
+                { color: colors.mutedForeground },
               ]}
             >
               Elige una paleta para botones, filtros, pestañas y destacados.
@@ -207,7 +207,7 @@ export default function SettingsScreen() {
         ) : null}
 
         <Text style={[styles.footer, { color: colors.mutedForeground }]}>
-          El modo claro u oscuro sigue el ajuste de apariencia de tu dispositivo.
+          El fondo oscuro se mantiene en todas las paletas.
         </Text>
       </ScrollView>
     </View>
