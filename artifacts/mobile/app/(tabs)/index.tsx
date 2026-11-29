@@ -38,7 +38,8 @@ function formatMatchDate(value: string | null): string {
 
 function MatchCard({ match }: { match: Match }) {
   const colors = useColors();
-  const isCritical = match.status === "postponed" || match.status === "suspended";
+  const isCritical =
+    match.status === "postponed" || match.status === "suspended";
   const score = match.score?.split("(")[0]?.trim();
 
   return (
@@ -67,7 +68,9 @@ function MatchCard({ match }: { match: Match }) {
           style={[
             styles.statusBadge,
             {
-              backgroundColor: isCritical ? colors.destructive : colors.secondary,
+              backgroundColor: isCritical
+                ? colors.destructive
+                : colors.secondary,
             },
           ]}
         >
@@ -122,10 +125,7 @@ function MatchCard({ match }: { match: Match }) {
 
       {match.changeNotice ? (
         <View
-          style={[
-            styles.changeNotice,
-            { backgroundColor: colors.secondary },
-          ]}
+          style={[styles.changeNotice, { backgroundColor: colors.secondary }]}
         >
           <Feather name="bell" size={13} color={colors.primary} />
           <Text style={[styles.changeNoticeText, { color: colors.primary }]}>
@@ -170,7 +170,8 @@ export default function MatchesScreen() {
     },
   );
 
-  const group = data?.groups.find((item) => item.id === groupId) ?? data?.groups[0];
+  const group =
+    data?.groups?.find((item) => item.id === groupId) ?? data?.groups?.[0];
   const rounds = useMemo(
     () =>
       Array.from(
@@ -196,7 +197,8 @@ export default function MatchesScreen() {
       }
       if (filter === "results") return match.status === "finished";
       if (filter === "upcoming") {
-        if (match.status === "postponed" || match.status === "suspended") return true;
+        if (match.status === "postponed" || match.status === "suspended")
+          return true;
         if (match.status === "finished") return false;
         return !match.date || new Date(match.date).getTime() >= today.getTime();
       }
@@ -204,8 +206,12 @@ export default function MatchesScreen() {
     });
 
     return selectedMatches.sort((a, b) => {
-      const first = a.date ? new Date(a.date).getTime() : Number.MAX_SAFE_INTEGER;
-      const second = b.date ? new Date(b.date).getTime() : Number.MAX_SAFE_INTEGER;
+      const first = a.date
+        ? new Date(a.date).getTime()
+        : Number.MAX_SAFE_INTEGER;
+      const second = b.date
+        ? new Date(b.date).getTime()
+        : Number.MAX_SAFE_INTEGER;
       return filter === "results" ? second - first : first - second;
     });
   }, [filter, favoriteTeam, group, selectedRound]);
@@ -220,7 +226,9 @@ export default function MatchesScreen() {
         freshData,
       );
     } catch {
-      setRefreshError("No se pudo actualizar ahora. Comprueba tu conexión e inténtalo de nuevo.");
+      setRefreshError(
+        "No se pudo actualizar ahora. Comprueba tu conexión e inténtalo de nuevo.",
+      );
       await refetch();
     } finally {
       setRefreshing(false);
@@ -247,8 +255,12 @@ export default function MatchesScreen() {
             FVBCV · TEMPORADA 2026/27
           </Text>
           <View style={styles.titleRow}>
-            <View style={[styles.titleMark, { backgroundColor: colors.accent }]} />
-            <Text style={[styles.title, { color: colors.foreground }]}>Partidos</Text>
+            <View
+              style={[styles.titleMark, { backgroundColor: colors.accent }]}
+            />
+            <Text style={[styles.title, { color: colors.foreground }]}>
+              Partidos
+            </Text>
           </View>
         </View>
         <Pressable
@@ -265,7 +277,11 @@ export default function MatchesScreen() {
             },
           ]}
         >
-          <Feather name="refresh-cw" size={18} color={colors.accentForeground} />
+          <Feather
+            name="refresh-cw"
+            size={18}
+            color={colors.accentForeground}
+          />
         </Pressable>
       </View>
 
@@ -273,7 +289,9 @@ export default function MatchesScreen() {
         <View
           style={[
             styles.syncDot,
-            { backgroundColor: data?.stale ? colors.destructive : colors.accent },
+            {
+              backgroundColor: data?.stale ? colors.destructive : colors.accent,
+            },
           ]}
         />
         <Text style={[styles.syncText, { color: colors.mutedForeground }]}>
@@ -318,7 +336,9 @@ export default function MatchesScreen() {
 
       <View style={styles.roundSection}>
         <View style={styles.roundHeader}>
-          <Text style={[styles.roundSectionTitle, { color: colors.foreground }]}>
+          <Text
+            style={[styles.roundSectionTitle, { color: colors.foreground }]}
+          >
             JORNADAS
           </Text>
           <Text style={[styles.roundCount, { color: colors.mutedForeground }]}>
@@ -436,7 +456,9 @@ export default function MatchesScreen() {
         })}
       </View>
       {favoriteTeam ? (
-        <Text style={[styles.favoriteCaption, { color: colors.mutedForeground }]}>
+        <Text
+          style={[styles.favoriteCaption, { color: colors.mutedForeground }]}
+        >
           Mostrando los partidos de {favoriteTeam}
         </Text>
       ) : null}
@@ -494,7 +516,8 @@ export default function MatchesScreen() {
         styles.screen,
         {
           backgroundColor: colors.background,
-          paddingTop: Platform.OS === "web" ? Math.max(insets.top, 22) : insets.top + 8,
+          paddingTop:
+            Platform.OS === "web" ? Math.max(insets.top, 22) : insets.top + 8,
         },
       ]}
     >
@@ -514,10 +537,17 @@ export default function MatchesScreen() {
                 { opacity: pressed ? 0.65 : 1 },
               ]}
             >
-              <Text style={[styles.sourceText, { color: colors.mutedForeground }]}>
-                Datos oficiales · Federación de Voleibol de la Comunitat Valenciana
+              <Text
+                style={[styles.sourceText, { color: colors.mutedForeground }]}
+              >
+                Datos oficiales · Federación de Voleibol de la Comunitat
+                Valenciana
               </Text>
-              <Feather name="external-link" size={13} color={colors.mutedForeground} />
+              <Feather
+                name="external-link"
+                size={13}
+                color={colors.mutedForeground}
+              />
             </Pressable>
           ) : undefined
         }
@@ -537,7 +567,9 @@ export default function MatchesScreen() {
           },
         ]}
         showsVerticalScrollIndicator={false}
-        scrollEnabled={matches.length > 0 || Boolean(data) || isLoading || Boolean(error)}
+        scrollEnabled={
+          matches.length > 0 || Boolean(data) || isLoading || Boolean(error)
+        }
       />
     </View>
   );

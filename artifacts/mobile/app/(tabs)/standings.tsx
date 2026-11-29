@@ -128,7 +128,8 @@ export default function StandingsScreen() {
       },
     },
   );
-  const group = data?.groups.find((item) => item.id === groupId) ?? data?.groups[0];
+  const group =
+    data?.groups?.find((item) => item.id === groupId) ?? data?.groups?.[0];
 
   const refreshNow = async () => {
     setRefreshing(true);
@@ -140,7 +141,9 @@ export default function StandingsScreen() {
         freshData,
       );
     } catch {
-      setRefreshError("No se pudo actualizar ahora. Comprueba tu conexión e inténtalo de nuevo.");
+      setRefreshError(
+        "No se pudo actualizar ahora. Comprueba tu conexión e inténtalo de nuevo.",
+      );
       await refetch();
     } finally {
       setRefreshing(false);
@@ -156,14 +159,31 @@ export default function StandingsScreen() {
   const sortedStandings = [...(group?.standings ?? [])].sort(
     (a, b) => a.position - b.position,
   );
+  console.log("[STANDINGS DEBUG]", {
+    loading: isLoading,
+    error: error?.message,
+    groups: data?.groups?.length,
+    selectedGroup: group?.name,
+    teams: sortedStandings.length,
+    firstTeam: sortedStandings[0]?.team,
+  });
 
+  console.log("[STANDINGS DEBUG]", {
+    loading: isLoading,
+    error: error?.message,
+    groups: data?.groups?.length,
+    selectedGroup: group?.name,
+    teams: sortedStandings.length,
+    firstTeam: sortedStandings[0]?.team,
+  });
   return (
     <View
       style={[
         styles.screen,
         {
           backgroundColor: colors.background,
-          paddingTop: Platform.OS === "web" ? Math.max(insets.top, 22) : insets.top + 8,
+          paddingTop:
+            Platform.OS === "web" ? Math.max(insets.top, 22) : insets.top + 8,
         },
       ]}
     >
@@ -188,7 +208,9 @@ export default function StandingsScreen() {
               FVBCV · TEMPORADA 2026/27
             </Text>
             <View style={styles.titleRow}>
-              <View style={[styles.titleMark, { backgroundColor: colors.accent }]} />
+              <View
+                style={[styles.titleMark, { backgroundColor: colors.accent }]}
+              />
               <Text style={[styles.title, { color: colors.foreground }]}>
                 Clasificación
               </Text>
@@ -208,7 +230,11 @@ export default function StandingsScreen() {
               },
             ]}
           >
-            <Feather name="refresh-cw" size={18} color={colors.accentForeground} />
+            <Feather
+              name="refresh-cw"
+              size={18}
+              color={colors.accentForeground}
+            />
           </Pressable>
         </View>
 
@@ -216,7 +242,11 @@ export default function StandingsScreen() {
           <View
             style={[
               styles.syncDot,
-              { backgroundColor: data?.stale ? colors.destructive : colors.accent },
+              {
+                backgroundColor: data?.stale
+                  ? colors.destructive
+                  : colors.accent,
+              },
             ]}
           />
           <Text style={[styles.syncText, { color: colors.mutedForeground }]}>
@@ -276,7 +306,9 @@ export default function StandingsScreen() {
                 { backgroundColor: colors.primary, opacity: pressed ? 0.8 : 1 },
               ]}
             >
-              <Text style={[styles.retryText, { color: colors.primaryForeground }]}>
+              <Text
+                style={[styles.retryText, { color: colors.primaryForeground }]}
+              >
                 Reintentar
               </Text>
             </Pressable>
@@ -293,12 +325,28 @@ export default function StandingsScreen() {
                 <Text style={[styles.groupTitle, { color: colors.foreground }]}>
                   {group.name}
                 </Text>
-                <Text style={[styles.tableSubtitle, { color: colors.mutedForeground }]}>
-                  {sortedStandings.length} equipos · toca tu equipo para marcarlo
+                <Text
+                  style={[
+                    styles.tableSubtitle,
+                    { color: colors.mutedForeground },
+                  ]}
+                >
+                  {sortedStandings.length} equipos · toca tu equipo para
+                  marcarlo
                 </Text>
               </View>
-              <View style={[styles.pointsHeading, { backgroundColor: colors.accent }]}>
-                <Text style={[styles.pointsHeadingText, { color: colors.accentForeground }]}>
+              <View
+                style={[
+                  styles.pointsHeading,
+                  { backgroundColor: colors.accent },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.pointsHeadingText,
+                    { color: colors.accentForeground },
+                  ]}
+                >
                   PTS
                 </Text>
               </View>
@@ -336,10 +384,17 @@ export default function StandingsScreen() {
               { opacity: pressed ? 0.65 : 1 },
             ]}
           >
-            <Text style={[styles.sourceText, { color: colors.mutedForeground }]}>
-              Clasificación oficial · Federación de Voleibol de la Comunitat Valenciana
+            <Text
+              style={[styles.sourceText, { color: colors.mutedForeground }]}
+            >
+              Clasificación oficial · Federación de Voleibol de la Comunitat
+              Valenciana
             </Text>
-            <Feather name="external-link" size={13} color={colors.mutedForeground} />
+            <Feather
+              name="external-link"
+              size={13}
+              color={colors.mutedForeground}
+            />
           </Pressable>
         ) : null}
       </ScrollView>
