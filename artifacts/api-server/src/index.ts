@@ -1,25 +1,19 @@
+
 import app from "./app";
 import { logger } from "./lib/logger";
 
-const rawPort = process.env["PORT"];
+// Vercel ejecuta la aplicación como una función.
+export default app;
 
-if (!rawPort) {
-  throw new Error(
-    "PORT environment variable is required but was not provided.",
-  );
-}
+// En local sí arrancamos el servidor HTTP.
+if (process.env.VERCEL !== "1") {
+  const port = Number(process.env.PORT ?? 3000);
 
-const port = Number(rawPort);
-
-if (Number.isNaN(port) || port <= 0) {
-  throw new Error(`Invalid PORT value: "${rawPort}"`);
-}
-
-app.listen(port, (err) => {
-  if (err) {
-    logger.error({ err }, "Error listening on port");
-    process.exit(1);
+  if (!Number.isInteger(port) || port <= 0) {
+    throw new Error(`Invalid PORT value: "${port}"`);
   }
 
-  logger.info({ port }, "Server listening");
-});
+  app.listen(port, () => {
+    logger.info({ port }, "Server listening");
+  });
+}
