@@ -6,9 +6,11 @@
       "root": "artifacts/api-server",
       "framework": "express"
     },
-    "mockup-sandbox": {
-      "root": "artifacts/mockup-sandbox",
-      "framework": "vite"
+    "mobile": {
+      "root": "artifacts/mobile",
+      "framework": null,
+      "buildCommand": "pnpm exec expo export --platform web",
+      "outputDirectory": "dist"
     }
   },
   "rewrites": [
@@ -21,7 +23,7 @@
     {
       "source": "/(.*)",
       "destination": {
-        "service": "mockup-sandbox"
+        "service": "mobile"
       }
     }
   ]
