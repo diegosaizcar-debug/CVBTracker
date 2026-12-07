@@ -8,7 +8,7 @@
     },
     "mobile": {
       "root": "artifacts/mobile",
-      "framework": null,
+      "framework": "other",
       "buildCommand": "pnpm exec expo export --platform web",
       "outputDirectory": "dist"
     }
