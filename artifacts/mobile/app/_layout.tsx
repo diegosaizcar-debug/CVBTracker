@@ -25,10 +25,10 @@ import * as SplashScreen from "expo-splash-screen";
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
 
-const apiDomain = process.env.EXPO_PUBLIC_DOMAIN;
-console.log("[API DEBUG] Dominio:", apiDomain);
-if (apiDomain && Platform.OS !== "web") {
-  setBaseUrl(`https://${apiDomain}`);
+const apiBaseUrl = process.env.API_BASE_URL;
+console.log("[API DEBUG] Base URL:", apiBaseUrl);
+if (apiBaseUrl && Platform.OS !== "web") {
+  setBaseUrl(apiBaseUrl);
 }
 
 const queryClient = new QueryClient({
