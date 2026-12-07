@@ -8,7 +8,7 @@
     },
     "mobile": {
       "root": "artifacts/mobile",
-      "framework": "other",
+      "framework": "vite",
       "buildCommand": "pnpm exec expo export --platform web",
       "outputDirectory": "dist"
     }
