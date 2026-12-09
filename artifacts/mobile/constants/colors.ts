@@ -19,7 +19,17 @@ export type PaletteId =
   | 'frutos-rojos'
   | 'desierto'
   | 'menta'
-  | 'medianoche';
+  | 'medianoche'
+  | 'lavanda'
+  | 'fuego'
+  | 'tropical'
+  | 'cielo'
+  | 'uva'
+  | 'cobre'
+  | 'limon'
+  | 'cherry'
+  | 'galaxia'
+  | 'piedra';
 
 export type ColorMode = 'light' | 'dark';
 
@@ -219,6 +229,66 @@ export const paletteOptions: {
     label: 'Medianoche',
     description: 'Índigos, violetas y azules eléctricos.',
     swatches: ['#171923', '#343A70', '#536DFE', '#9875E8', '#D7C8FF'],
+  },
+    {
+    id: 'lavanda',
+    label: 'Lavanda',
+    description: 'Violetas suaves y tonos florales.',
+    swatches: ['#392F5A', '#6B5B95', '#A99BC8', '#D8CDE8', '#F5F0FA'],
+  },
+  {
+    id: 'fuego',
+    label: 'Fuego',
+    description: 'Rojos intensos y naranjas cálidos.',
+    swatches: ['#351313', '#8C1C13', '#D93D1A', '#FF792E', '#FFC15E'],
+  },
+  {
+    id: 'tropical',
+    label: 'Tropical',
+    description: 'Verdes vivos inspirados en la naturaleza.',
+    swatches: ['#064E3B', '#059669', '#34D399', '#A7F3D0', '#ECFDF5'],
+  },
+  {
+    id: 'cielo',
+    label: 'Cielo',
+    description: 'Azules brillantes y tonos celestes.',
+    swatches: ['#14213D', '#1D4E89', '#3A86FF', '#90CAF9', '#EAF6FF'],
+  },
+  {
+    id: 'uva',
+    label: 'Uva',
+    description: 'Morados profundos y violetas suaves.',
+    swatches: ['#2D1638', '#54265E', '#814A8B', '#B98BC4', '#F0DDF5'],
+  },
+  {
+    id: 'cobre',
+    label: 'Cobre',
+    description: 'Marrones cobrizos y tonos cálidos.',
+    swatches: ['#38251D', '#75452E', '#A96843', '#D69B6D', '#F1D4B5'],
+  },
+  {
+    id: 'limon',
+    label: 'Limón',
+    description: 'Verdes lima y amarillos frescos.',
+    swatches: ['#344E00', '#668C00', '#A3C900', '#D8EB70', '#F7FFD6'],
+  },
+  {
+    id: 'cherry',
+    label: 'Cherry',
+    description: 'Rojos cereza y rosas intensos.',
+    swatches: ['#390018', '#78002E', '#B0004B', '#E94F8A', '#FFD1E2'],
+  },
+  {
+    id: 'galaxia',
+    label: 'Galaxia',
+    description: 'Índigos y violetas espaciales.',
+    swatches: ['#10102B', '#25245C', '#5146A8', '#9277E8', '#D9CCFF'],
+  },
+  {
+    id: 'piedra',
+    label: 'Piedra',
+    description: 'Grises modernos y elegantes.',
+    swatches: ['#292D32', '#535B62', '#89939B', '#C6CDD2', '#F1F3F4'],
   },
 ];
 
@@ -714,10 +784,12 @@ const palettes: Record<PaletteId, PalettePair> = {
       border: '#585B70',
       input: '#585B70',
       ring: '#CBA6F7',
-      tabBar: '#313244',
+            tabBar: '#313244',
       tabBarForeground: '#CDD6F4',
     },
-      atardecer: createPalettePair(
+  },
+
+  atardecer: createPalettePair(
     {
       background: '#FFF1E8',
       foreground: '#243B55',
@@ -870,7 +942,7 @@ const palettes: Record<PaletteId, PalettePair> = {
     },
   ),
 
-  medianoche: createPalettePair(
+    medianoche: createPalettePair(
     {
       background: '#F0ECFF',
       foreground: '#171923',
@@ -886,13 +958,180 @@ const palettes: Record<PaletteId, PalettePair> = {
       accent: '#536DFE',
     },
   ),
-  },
+      lavanda: createPalettePair(
+    {
+      background: '#F5F0FA',
+      foreground: '#392F5A',
+      primary: '#6B5B95',
+      secondary: '#D8CDE8',
+      accent: '#A99BC8',
+    },
+    {
+      background: '#241D38',
+      foreground: '#F5F0FA',
+      primary: '#A99BC8',
+      secondary: '#392F5A',
+      accent: '#D8CDE8',
+    },
+  ),
+
+  fuego: createPalettePair(
+    {
+      background: '#FFF1E5',
+      foreground: '#351313',
+      primary: '#D93D1A',
+      secondary: '#FFC15E',
+      accent: '#FF792E',
+    },
+    {
+      background: '#351313',
+      foreground: '#FFF1E5',
+      primary: '#FF792E',
+      secondary: '#8C1C13',
+      accent: '#FFC15E',
+    },
+  ),
+
+  tropical: createPalettePair(
+    {
+      background: '#ECFDF5',
+      foreground: '#064E3B',
+      primary: '#059669',
+      secondary: '#A7F3D0',
+      accent: '#34D399',
+    },
+    {
+      background: '#064E3B',
+      foreground: '#ECFDF5',
+      primary: '#34D399',
+      secondary: '#059669',
+      accent: '#A7F3D0',
+    },
+  ),
+
+  cielo: createPalettePair(
+    {
+      background: '#EAF6FF',
+      foreground: '#14213D',
+      primary: '#1D4E89',
+      secondary: '#90CAF9',
+      accent: '#3A86FF',
+    },
+    {
+      background: '#14213D',
+      foreground: '#EAF6FF',
+      primary: '#90CAF9',
+      secondary: '#1D4E89',
+      accent: '#3A86FF',
+    },
+  ),
+
+  uva: createPalettePair(
+    {
+      background: '#F0DDF5',
+      foreground: '#2D1638',
+      primary: '#814A8B',
+      secondary: '#B98BC4',
+      accent: '#54265E',
+    },
+    {
+      background: '#2D1638',
+      foreground: '#F0DDF5',
+      primary: '#B98BC4',
+      secondary: '#54265E',
+      accent: '#814A8B',
+    },
+  ),
+
+  cobre: createPalettePair(
+    {
+      background: '#F1D4B5',
+      foreground: '#38251D',
+      primary: '#A96843',
+      secondary: '#D69B6D',
+      accent: '#75452E',
+    },
+    {
+      background: '#38251D',
+      foreground: '#F1D4B5',
+      primary: '#D69B6D',
+      secondary: '#75452E',
+      accent: '#A96843',
+    },
+  ),
+
+  limon: createPalettePair(
+    {
+      background: '#F7FFD6',
+      foreground: '#344E00',
+      primary: '#668C00',
+      secondary: '#D8EB70',
+      accent: '#A3C900',
+    },
+    {
+      background: '#344E00',
+      foreground: '#F7FFD6',
+      primary: '#A3C900',
+      secondary: '#668C00',
+      accent: '#D8EB70',
+    },
+  ),
+
+  cherry: createPalettePair(
+    {
+      background: '#FFD1E2',
+      foreground: '#390018',
+      primary: '#B0004B',
+      secondary: '#E94F8A',
+      accent: '#78002E',
+    },
+    {
+      background: '#390018',
+      foreground: '#FFD1E2',
+      primary: '#E94F8A',
+      secondary: '#78002E',
+      accent: '#B0004B',
+    },
+  ),
+
+  galaxia: createPalettePair(
+    {
+      background: '#D9CCFF',
+      foreground: '#10102B',
+      primary: '#5146A8',
+      secondary: '#9277E8',
+      accent: '#25245C',
+    },
+    {
+      background: '#10102B',
+      foreground: '#D9CCFF',
+      primary: '#9277E8',
+      secondary: '#25245C',
+      accent: '#5146A8',
+    },
+  ),
+
+   piedra: createPalettePair(
+    {
+      background: '#F1F3F4',
+      foreground: '#292D32',
+      primary: '#535B62',
+      secondary: '#C6CDD2',
+      accent: '#89939B',
+    },
+    {
+      background: '#292D32',
+      foreground: '#F1F3F4',
+      primary: '#C6CDD2',
+      secondary: '#535B62',
+      accent: '#89939B',
+    },
+  ),
 };
 
 
 const legacyPaletteIds: Record<string, PaletteId> = {
   cancha: 'light',
-  oceano: 'nord',
   coral: 'catppuccin',
   violeta: 'dracula',
 };
