@@ -1,5 +1,8 @@
 import { useEffect, useState, type ComponentType } from "react";
 
+import { ThemeProvider } from "./theme-context";
+import { useTheme } from "./theme-context";
+
 import { modules as discoveredModules } from "./.generated/mockup-components";
 
 type ModuleMap = Record<string, () => Promise<Record<string, unknown>>>;
@@ -128,19 +131,88 @@ function getPreviewPath(): string | null {
   return match ? match[1] : null;
 }
 
+function ThemeToggle() {
+  const { mode, setMode, themes } = useTheme()
+
+  const themeNames: Record<ThemeMode, string> = {
+    light: "Luz",
+    dark: "Oscuro",
+    retro: "Retro",
+    cyberpunk: "Cyberpunk",
+    forest: "Bosque",
+    "high-contrast": "Alto contraste",
+  }
+
+  return (
+    <div className="absolute top-4 right-4 flex items-center gap-2">
+      <button
+        onClick={() => setMode((m) => {
+          const modes: ThemeMode[] = ["light", "retro", "cyberpunk", "forest", "high-contrast", "dark"]
+          const currentIndex = modes.indexOf(m)
+          return modes[(currentIndex + 1) % modes.length]
+        })}
+        className="rounded-full p-2 transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+        aria-label="Cambiar tema"
+      >
+        <span className="sr-only">Cambiar tema</span>
+        <svg
+          className="h-5 w-5"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M12 6v6l4 2"
+          />
+        </svg>
+      </button>
+
+      <div className="hidden sm:flex items-center gap-2">
+        {Object.keys(themes).map((key) => {
+          const themeKey = key as ThemeMode
+          return (
+            <button
+              key={key}
+              onClick={() => setMode(themeKey as ThemeMode)}
+              className=`rounded-md p-1.5 ${mode === themeKey ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted/50"}`
+              title={themeNames[themeKey]}
+              aria-label={themeNames[themeKey]}
+            >
+              {key}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+type ThemeMode = "light" | "dark" | "retro" | "cyberpunk" | "forest" | "high-contrast"
+
 function App() {
   const previewPath = getPreviewPath();
 
   if (previewPath) {
     return (
-      <PreviewRenderer
-        componentPath={previewPath}
-        modules={discoveredModules}
-      />
+      <ThemeProvider>
+        <PreviewRenderer
+          componentPath={previewPath}
+          modules={discoveredModules}
+        />
+        <ThemeToggle />
+      </ThemeProvider>
     );
   }
 
-  return <Gallery />;
+  return (
+    <ThemeProvider>
+      <Gallery />
+      <ThemeToggle />
+    </ThemeProvider>
+  )
 }
 
 export default App;
