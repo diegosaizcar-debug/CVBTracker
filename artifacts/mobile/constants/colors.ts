@@ -549,9 +549,26 @@ const palettes: Record<PaletteId, PalettePair> = {
   },
 };
 
+
+const legacyPaletteIds: Record<string, PaletteId> = {
+  cancha: 'light',
+  oceano: 'nord',
+  coral: 'catppuccin',
+  violeta: 'dracula',
+};
+
 export function getPalette(
   paletteId: PaletteId,
   mode: ColorMode = 'light',
 ): Palette {
-  return palettes[paletteId][mode];
+  const requestedId = String(paletteId);
+
+  const resolvedId = Object.prototype.hasOwnProperty.call(
+    palettes,
+    requestedId,
+  )
+    ? (requestedId as PaletteId)
+    : legacyPaletteIds[requestedId] ?? 'light';
+
+  return palettes[resolvedId][mode];
 }
