@@ -1,4 +1,3 @@
-
 export type PaletteId =
   | 'light'
   | 'dark'
@@ -10,7 +9,17 @@ export type PaletteId =
   | 'dracula'
   | 'nord'
   | 'gruvbox'
-  | 'catppuccin';
+  | 'catppuccin'
+  | 'atardecer'
+  | 'oceano'
+  | 'sakura'
+  | 'matcha'
+  | 'ambar'
+  | 'artico'
+  | 'frutos-rojos'
+  | 'desierto'
+  | 'menta'
+  | 'medianoche';
 
 export type ColorMode = 'light' | 'dark';
 
@@ -39,6 +48,45 @@ export type ColorTokens = Palette;
 
 type PalettePair = Record<ColorMode, Palette>;
 
+type PaletteSeed = {
+  background: string;
+  foreground: string;
+  primary: string;
+  secondary: string;
+  accent: string;
+};
+
+function createPalettePair(
+  light: PaletteSeed,
+  dark: PaletteSeed,
+): PalettePair {
+  const create = (colors: PaletteSeed, isDark: boolean): Palette => ({
+    background: colors.background,
+    foreground: colors.foreground,
+    card: colors.secondary,
+    cardForeground: colors.foreground,
+    primary: colors.primary,
+    primaryForeground: isDark ? colors.background : '#FFFFFF',
+    secondary: colors.secondary,
+    secondaryForeground: colors.foreground,
+    muted: colors.secondary,
+    mutedForeground: colors.foreground,
+    accent: colors.accent,
+    accentForeground: colors.foreground,
+    destructive: isDark ? '#F87171' : '#B91C1C',
+    destructiveForeground: '#FFFFFF',
+    border: colors.secondary,
+    input: colors.secondary,
+    ring: colors.primary,
+    tabBar: colors.secondary,
+    tabBarForeground: colors.foreground,
+  });
+
+  return {
+    light: create(light, false),
+    dark: create(dark, true),
+  };
+}
 
 export const paletteOptions: {
   id: PaletteId;
@@ -111,6 +159,66 @@ export const paletteOptions: {
     label: 'Catppuccin',
     description: 'Pasteles suaves con detalles violetas.',
     swatches: ['#1E1E2E', '#CBA6F7', '#F5C2E7'],
+  },
+    {
+    id: 'atardecer',
+    label: 'Atardecer',
+    description: 'Corales, naranjas y tonos cálidos.',
+    swatches: ['#FF6B6B', '#FF9F43', '#FECF5A', '#6C3483', '#243B55'],
+  },
+  {
+    id: 'oceano',
+    label: 'Océano',
+    description: 'Azules profundos y verdes marinos.',
+    swatches: ['#064E5B', '#0E9AA7', '#3EC1AC', '#B8E8DC', '#F4E7D3'],
+  },
+  {
+    id: 'sakura',
+    label: 'Sakura',
+    description: 'Rosas suaves y tonos florales.',
+    swatches: ['#C06C84', '#F2A7B5', '#F7D6D0', '#FFF1E6', '#6D213C'],
+  },
+  {
+    id: 'matcha',
+    label: 'Matcha',
+    description: 'Verdes naturales y tonos crema.',
+    swatches: ['#234E36', '#5D8C45', '#A8C686', '#DCE8C8', '#F7F3E8'],
+  },
+  {
+    id: 'ambar',
+    label: 'Ámbar',
+    description: 'Marrones, terracotas y tonos miel.',
+    swatches: ['#3B2F2F', '#A44A3F', '#D98E32', '#F2C14E', '#F6E8C3'],
+  },
+  {
+    id: 'artico',
+    label: 'Ártico',
+    description: 'Azules fríos y blancos de hielo.',
+    swatches: ['#263849', '#536B78', '#8FB8C7', '#D6E8ED', '#F5FAFC'],
+  },
+  {
+    id: 'frutos-rojos',
+    label: 'Frutos rojos',
+    description: 'Frambuesas, ciruelas y rosas.',
+    swatches: ['#3B1F3A', '#713B62', '#C44569', '#E78AA5', '#F7D9E2'],
+  },
+  {
+    id: 'desierto',
+    label: 'Desierto',
+    description: 'Arena, arcilla y tonos tierra.',
+    swatches: ['#574236', '#B86B4B', '#D69A73', '#E8C9A6', '#F5EBDD'],
+  },
+  {
+    id: 'menta',
+    label: 'Menta',
+    description: 'Verdes frescos y tonos suaves.',
+    swatches: ['#174A45', '#2F8F83', '#78C6B0', '#C9E9DD', '#F5FBF8'],
+  },
+  {
+    id: 'medianoche',
+    label: 'Medianoche',
+    description: 'Índigos, violetas y azules eléctricos.',
+    swatches: ['#171923', '#343A70', '#536DFE', '#9875E8', '#D7C8FF'],
   },
 ];
 
@@ -609,6 +717,175 @@ const palettes: Record<PaletteId, PalettePair> = {
       tabBar: '#313244',
       tabBarForeground: '#CDD6F4',
     },
+      atardecer: createPalettePair(
+    {
+      background: '#FFF1E8',
+      foreground: '#243B55',
+      primary: '#FF6B6B',
+      secondary: '#FECF5A',
+      accent: '#6C3483',
+    },
+    {
+      background: '#243B55',
+      foreground: '#FFF1E8',
+      primary: '#FF9F43',
+      secondary: '#6C3483',
+      accent: '#FF6B6B',
+    },
+  ),
+
+  oceano: createPalettePair(
+    {
+      background: '#F4E7D3',
+      foreground: '#064E5B',
+      primary: '#0E9AA7',
+      secondary: '#B8E8DC',
+      accent: '#3EC1AC',
+    },
+    {
+      background: '#064E5B',
+      foreground: '#F4E7D3',
+      primary: '#3EC1AC',
+      secondary: '#0E9AA7',
+      accent: '#B8E8DC',
+    },
+  ),
+
+  sakura: createPalettePair(
+    {
+      background: '#FFF1E6',
+      foreground: '#6D213C',
+      primary: '#C06C84',
+      secondary: '#F7D6D0',
+      accent: '#F2A7B5',
+    },
+    {
+      background: '#3B1729',
+      foreground: '#FFF1E6',
+      primary: '#F2A7B5',
+      secondary: '#6D213C',
+      accent: '#C06C84',
+    },
+  ),
+
+  matcha: createPalettePair(
+    {
+      background: '#F7F3E8',
+      foreground: '#234E36',
+      primary: '#5D8C45',
+      secondary: '#DCE8C8',
+      accent: '#A8C686',
+    },
+    {
+      background: '#172D20',
+      foreground: '#F7F3E8',
+      primary: '#A8C686',
+      secondary: '#234E36',
+      accent: '#5D8C45',
+    },
+  ),
+
+  ambar: createPalettePair(
+    {
+      background: '#F6E8C3',
+      foreground: '#3B2F2F',
+      primary: '#A44A3F',
+      secondary: '#E8C9A6',
+      accent: '#D98E32',
+    },
+    {
+      background: '#3B2F2F',
+      foreground: '#F6E8C3',
+      primary: '#F2C14E',
+      secondary: '#574236',
+      accent: '#D98E32',
+    },
+  ),
+
+  artico: createPalettePair(
+    {
+      background: '#F5FAFC',
+      foreground: '#263849',
+      primary: '#536B78',
+      secondary: '#D6E8ED',
+      accent: '#8FB8C7',
+    },
+    {
+      background: '#263849',
+      foreground: '#F5FAFC',
+      primary: '#8FB8C7',
+      secondary: '#536B78',
+      accent: '#D6E8ED',
+    },
+  ),
+
+  'frutos-rojos': createPalettePair(
+    {
+      background: '#F7D9E2',
+      foreground: '#3B1F3A',
+      primary: '#C44569',
+      secondary: '#E78AA5',
+      accent: '#713B62',
+    },
+    {
+      background: '#3B1F3A',
+      foreground: '#F7D9E2',
+      primary: '#E78AA5',
+      secondary: '#713B62',
+      accent: '#C44569',
+    },
+  ),
+
+  desierto: createPalettePair(
+    {
+      background: '#F5EBDD',
+      foreground: '#574236',
+      primary: '#B86B4B',
+      secondary: '#E8C9A6',
+      accent: '#D69A73',
+    },
+    {
+      background: '#574236',
+      foreground: '#F5EBDD',
+      primary: '#D69A73',
+      secondary: '#B86B4B',
+      accent: '#E8C9A6',
+    },
+  ),
+
+  menta: createPalettePair(
+    {
+      background: '#F5FBF8',
+      foreground: '#174A45',
+      primary: '#2F8F83',
+      secondary: '#C9E9DD',
+      accent: '#78C6B0',
+    },
+    {
+      background: '#174A45',
+      foreground: '#F5FBF8',
+      primary: '#78C6B0',
+      secondary: '#2F8F83',
+      accent: '#C9E9DD',
+    },
+  ),
+
+  medianoche: createPalettePair(
+    {
+      background: '#F0ECFF',
+      foreground: '#171923',
+      primary: '#536DFE',
+      secondary: '#D7C8FF',
+      accent: '#9875E8',
+    },
+    {
+      background: '#171923',
+      foreground: '#F0ECFF',
+      primary: '#9875E8',
+      secondary: '#343A70',
+      accent: '#536DFE',
+    },
+  ),
   },
 };
 
