@@ -35,22 +35,85 @@ export type Palette = {
   tabBar: string;
   tabBarForeground: string;
 };
+export type ColorTokens = Palette;
 
 type PalettePair = Record<ColorMode, Palette>;
 
-export const paletteOptions: { id: PaletteId; name: string }[] = [
-  { id: 'light', name: 'Light' },
-  { id: 'dark', name: 'Dark' },
-  { id: 'retro', name: 'Retro' },
-  { id: 'cyberpunk', name: 'Cyberpunk' },
-  { id: 'forest', name: 'Forest' },
-  { id: 'high-contrast', name: 'High Contrast' },
-  { id: 'solarized', name: 'Solarized' },
-  { id: 'dracula', name: 'Dracula' },
-  { id: 'nord', name: 'Nord' },
-  { id: 'gruvbox', name: 'Gruvbox' },
-  { id: 'catppuccin', name: 'Catppuccin' },
+
+export const paletteOptions: {
+  id: PaletteId;
+  label: string;
+  description: string;
+  swatches: string[];
+}[] = [
+  {
+    id: 'light',
+    label: 'Light',
+    description: 'Un diseño limpio, claro y minimalista.',
+    swatches: ['#FFFFFF', '#27272A', '#E4E4E7'],
+  },
+  {
+    id: 'dark',
+    label: 'Dark',
+    description: 'Oscuro, elegante y cómodo para la vista.',
+    swatches: ['#09090B', '#FAFAFA', '#27272A'],
+  },
+  {
+    id: 'retro',
+    label: 'Retro',
+    description: 'Tonos crema y azul con aire clásico.',
+    swatches: ['#FFFCF0', '#1E3A8A', '#FDE68A'],
+  },
+  {
+    id: 'cyberpunk',
+    label: 'Cyberpunk',
+    description: 'Neones, cian y energía futurista.',
+    swatches: ['#001F20', '#22F0E5', '#4C1D95'],
+  },
+  {
+    id: 'forest',
+    label: 'Forest',
+    description: 'Verdes naturales inspirados en el bosque.',
+    swatches: ['#101D14', '#6DBB78', '#294331'],
+  },
+  {
+    id: 'high-contrast',
+    label: 'High Contrast',
+    description: 'Contraste marcado y máxima claridad.',
+    swatches: ['#000000', '#FFFFFF', '#FFFF00'],
+  },
+  {
+    id: 'solarized',
+    label: 'Solarized',
+    description: 'Colores suaves inspirados en Solarized.',
+    swatches: ['#002B36', '#268BD2', '#B58900'],
+  },
+  {
+    id: 'dracula',
+    label: 'Dracula',
+    description: 'Morados, rosas y tonos oscuros.',
+    swatches: ['#282A36', '#BD93F9', '#FF79C6'],
+  },
+  {
+    id: 'nord',
+    label: 'Nord',
+    description: 'Azules fríos y tonos nórdicos.',
+    swatches: ['#2E3440', '#88C0D0', '#5E81AC'],
+  },
+  {
+    id: 'gruvbox',
+    label: 'Gruvbox',
+    description: 'Tonos cálidos de inspiración retro.',
+    swatches: ['#282828', '#D79921', '#689D6A'],
+  },
+  {
+    id: 'catppuccin',
+    label: 'Catppuccin',
+    description: 'Pasteles suaves con detalles violetas.',
+    swatches: ['#1E1E2E', '#CBA6F7', '#F5C2E7'],
+  },
 ];
+
 
 const palettes: Record<PaletteId, PalettePair> = {
   light: {
