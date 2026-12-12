@@ -56,6 +56,9 @@ jobs:
       - name: Apply database schema to ephemeral PostgreSQL
         run: pnpm --filter @workspace/db push
 
+      - name: Test current-season sync and season rollover
+        run: pnpm --filter @workspace/scripts run test:current-season-sync
+
       - name: Typecheck API server
         run: pnpm --filter @workspace/api-server run typecheck
 
