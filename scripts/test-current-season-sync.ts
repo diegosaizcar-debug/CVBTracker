@@ -9,7 +9,6 @@ import {
   standingsSnapshotRows,
   teamStandings,
 } from "@workspace/db";
-import { eq } from "drizzle-orm";
 import { syncCurrentCompetition } from "@workspace/db/sync-current-season";
 
 const standing = {
