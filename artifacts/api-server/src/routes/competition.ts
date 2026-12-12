@@ -12,6 +12,9 @@ import { logger } from "../lib/logger";
 const SOURCE_URL =
   process.env.FVBCV_COMPETITION_URL ??
   "https://fvbcv.com/competiciones/rendimiento-cadete-masculino-zonal-2026-2027/";
+const COMPETITION_NAME =
+  process.env.FVBCV_COMPETITION_NAME ??
+  "Rendimiento Cadete Masculino Zonal 2026–2027";
 const CACHE_DURATION_MS = 60 * 60 * 1000;
 
 let cachedCompetition: CompetitionResponse | null = null;
@@ -184,7 +187,7 @@ function parseCompetition(html: string): CompetitionResponse {
     if (group) group.matches.push(match);
   }
   return GetCompetitionResponse.parse({
-    competition: "Rendimiento Cadete Masculino Zonal 2026–2027",
+    competition: COMPETITION_NAME,
     sourceUrl: SOURCE_URL, updatedAt: new Date(), stale: false,
     groups: groups.sort((a, b) => Number(a.id) - Number(b.id)),
   });
