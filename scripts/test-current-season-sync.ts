@@ -90,11 +90,33 @@ async function main() {
   snapshots = await db.select().from(standingsSnapshots);
   assert.equal(snapshots.length, 2, "unchanged standings should not create duplicate snapshots");
 
-  const nextSeason = {
+  const revisedData = {
     ...changedData,
+    updatedAt: new Date(Date.now() + 2_500),
+    groups: [
+      {
+        ...changedData.groups[0]!,
+        standings: [{ ...standing, team: "Equipo B", points: 6, played: 2 }],
+        matches: [],
+      },
+    ],
+  };
+  await syncCurrentCompetition(revisedData);
+
+  const liveStandingsAfterRemoval = await db.select().from(teamStandings);
+  const liveMatchesAfterRemoval = await db.select().from(competitionMatches);
+  snapshots = await db.select().from(standingsSnapshots);
+  const historicalRowsAfterRemoval = await db.select().from(standingsSnapshotRows);
+  assert.equal(liveStandingsAfterRemoval.length, 1, "teams missing from the source should leave live standings");
+  assert.equal(liveMatchesAfterRemoval.length, 0, "fixtures missing from the source should be removed");
+  assert.equal(snapshots.length, 3, "removing a team from current standings should create a snapshot");
+  assert.equal(historicalRowsAfterRemoval.length, 3, "departed teams must remain in historical snapshot rows");
+
+  const nextSeason = {
+    ...revisedData,
     competition: "FVBCV test 2027–2028",
     sourceUrl: "https://fvbcv.com/competiciones/test-2027-2028/",
-    updatedAt: new Date(Date.now() + 3_000),
+    updatedAt: new Date(Date.now() + 4_000),
     groups: [
       {
         ...changedData.groups[0]!,
@@ -116,7 +138,7 @@ async function main() {
   const snapshotRows = await db.select().from(standingsSnapshotRows);
 
   assert.equal(groups.length, 1);
-  assert.equal(matches.length, 1);
+  assert.equal(matches.length, 0);
   assert.equal(currentStandings.length, 1);
   assert.equal(currentStandings[0]?.points, 9);
   assert.equal(snapshots.length, 1, "old-season snapshots should be cascaded away");
