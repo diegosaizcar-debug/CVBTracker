@@ -10,6 +10,7 @@ import { load, type CheerioAPI } from "cheerio";
 import { logger } from "../lib/logger";
 
 const SOURCE_URL =
+  process.env.FVBCV_COMPETITION_URL ??
   "https://fvbcv.com/competiciones/rendimiento-cadete-masculino-zonal-2026-2027/";
 const CACHE_DURATION_MS = 60 * 60 * 1000;
 
