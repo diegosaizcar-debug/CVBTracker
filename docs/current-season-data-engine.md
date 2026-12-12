@@ -23,6 +23,10 @@ pnpm --filter @workspace/db push
 
 This applies the Drizzle schema to the configured PostgreSQL database. Run it against the intended database before deploying the API changes.
 
+## Performance history API
+
+`GET /api/competition/evolution` returns the current season's standings snapshots grouped by FVBCV group. Each snapshot contains the team-level standings captured at that point, including position, points, sets and match totals. Use `?groupId=1` to request one group. This endpoint requires `DATABASE_URL`; it returns HTTP 503 when persistence is not configured.
+
 ## Sync behavior
 
 - A successful refresh of `GET /api/competition` persists the current competition.
