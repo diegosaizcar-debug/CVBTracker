@@ -138,7 +138,7 @@ async function main() {
   const snapshotRows = await db.select().from(standingsSnapshotRows);
 
   assert.equal(groups.length, 1);
-  assert.equal(matches.length, 0);
+  assert.equal(matches.length, 1, "the new season should persist its published fixtures");
   assert.equal(currentStandings.length, 1);
   assert.equal(currentStandings[0]?.points, 9);
   assert.equal(snapshots.length, 1, "old-season snapshots should be cascaded away");
