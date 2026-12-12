@@ -159,14 +159,6 @@ export default function StandingsScreen() {
   const sortedStandings = [...(group?.standings ?? [])].sort(
     (a, b) => a.position - b.position,
   );
-  console.log("[STANDINGS DEBUG]", {
-    loading: isLoading,
-    error: error?.message,
-    groups: data?.groups?.length,
-    selectedGroup: group?.name,
-    teams: sortedStandings.length,
-    firstTeam: sortedStandings[0]?.team,
-  });
   return (
     <View
       style={[
