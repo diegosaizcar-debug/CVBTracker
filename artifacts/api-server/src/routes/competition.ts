@@ -29,16 +29,6 @@ async function persistCompetition(data: CompetitionResponse): Promise<void> {
   }
 }
 
-async function persistCompetition(data: CompetitionResponse): Promise<void> {
-  if (!process.env.DATABASE_URL) return;
-  try {
-    const { syncCurrentCompetition } = await import("@workspace/db/sync-current-season");
-    await syncCurrentCompetition(data);
-  } catch (error) {
-    logger.error({ err: error }, "No se pudieron persistir los datos actuales de FVBCV");
-  }
-}
-
 function normalizeTeamName(value: string): string {
   return value
     .normalize("NFD")
