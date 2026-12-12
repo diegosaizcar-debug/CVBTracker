@@ -1,4 +1,4 @@
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, inArray, ne, notInArray } from "drizzle-orm";
 import type { CompetitionResponse } from "@workspace/api-zod";
 import { db } from "./index";
 import {
@@ -132,6 +132,32 @@ export async function syncCurrentCompetition(data: CompetitionResponse): Promise
             capturedAt: new Date(),
           },
         });
+      }
+
+      // Keep departed teams for historical snapshots, but never leave them in the live table.
+      const currentTeamIds = [...teamIds.values()];
+      const existingStandingTeams = await tx.select({ teamId: teamStandings.teamId })
+        .from(teamStandings)
+        .where(eq(teamStandings.groupId, savedGroup.id));
+      const removedTeamIds = existingStandingTeams
+        .map((row) => row.teamId)
+        .filter((teamId) => !currentTeamIds.includes(teamId));
+      if (removedTeamIds.length > 0) {
+        standingsChanged = true;
+        await tx.delete(teamStandings).where(and(
+          eq(teamStandings.groupId, savedGroup.id),
+          inArray(teamStandings.teamId, removedTeamIds),
+        ));
+      }
+
+      const currentMatchIds = group.matches.map((match) => match.id);
+      if (currentMatchIds.length > 0) {
+        await tx.delete(competitionMatches).where(and(
+          eq(competitionMatches.groupId, savedGroup.id),
+          notInArray(competitionMatches.sourceMatchId, currentMatchIds),
+        ));
+      } else {
+        await tx.delete(competitionMatches).where(eq(competitionMatches.groupId, savedGroup.id));
       }
 
       for (const match of group.matches) {
