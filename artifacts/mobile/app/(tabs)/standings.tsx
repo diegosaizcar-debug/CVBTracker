@@ -3,10 +3,12 @@ import {
   getCompetition,
   getGetCompetitionQueryKey,
   useGetCompetition,
+  customFetch,
   type Standing,
 } from "@workspace/api-client-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
+import Svg, { Circle, Polyline } from "react-native-svg";
 import {
   ActivityIndicator,
   Linking,
@@ -25,6 +27,19 @@ import { useColors } from "@/hooks/useColors";
 
 const HOUR_MS = 60 * 60 * 1000;
 type StandingRow = Standing;
+
+type EvolutionSnapshot = {
+  id: number;
+  capturedAt: string;
+  standings: Array<Pick<Standing, "team" | "logo" | "position" | "played" | "wins3" | "wins2" | "losses1" | "losses0" | "noShows" | "setsFor" | "setsAgainst" | "pointsFor" | "pointsAgainst" | "points">>;
+};
+
+type CompetitionEvolutionResponse = {
+  competition: string | null;
+  seasonKey: string | null;
+  updatedAt: string | null;
+  groups: Array<{ id: string; name: string; snapshots: EvolutionSnapshot[] }>;
+};
 
 function StandingItem({
   standing,
@@ -130,6 +145,27 @@ export default function StandingsScreen() {
   );
   const group =
     data?.groups?.find((item) => item.id === groupId) ?? data?.groups?.[0];
+  const evolutionQuery = useQuery({
+    queryKey: ["competition-evolution", group?.id],
+    queryFn: () => customFetch<CompetitionEvolutionResponse>("/api/competition/evolution?groupId=" + encodeURIComponent(group!.id), { responseType: "json" }),
+    enabled: Boolean(group?.id && favoriteTeam),
+    staleTime: HOUR_MS,
+    refetchInterval: HOUR_MS,
+  });
+  const favoriteSnapshots = evolutionQuery.data?.groups.find((item) => item.id === group?.id)?.snapshots ?? [];
+  const favoriteHistory = favoriteSnapshots.map((snapshot) => ({
+    capturedAt: snapshot.capturedAt,
+    standing: snapshot.standings.find((item) => item.team === favoriteTeam),
+  })).filter((item) => item.standing !== undefined);
+  const firstFavoriteStanding = favoriteHistory[0]?.standing;
+  const latestFavoriteStanding = favoriteHistory[favoriteHistory.length - 1]?.standing;
+  const rankValues = favoriteHistory.map((item) => item.standing!.position);
+  const minRank = rankValues.length ? Math.min(...rankValues) : 1;
+  const maxRank = rankValues.length ? Math.max(...rankValues) : 1;
+  const evolutionLinePoints = rankValues.map((rank, index) => ({
+    x: rankValues.length === 1 ? 110 : 8 + (index / (rankValues.length - 1)) * 204,
+    y: 10 + ((rank - minRank) / Math.max(1, maxRank - minRank)) * 48,
+  }));
 
   const refreshNow = async () => {
     setRefreshing(true);
@@ -159,23 +195,6 @@ export default function StandingsScreen() {
   const sortedStandings = [...(group?.standings ?? [])].sort(
     (a, b) => a.position - b.position,
   );
-  console.log("[STANDINGS DEBUG]", {
-    loading: isLoading,
-    error: error?.message,
-    groups: data?.groups?.length,
-    selectedGroup: group?.name,
-    teams: sortedStandings.length,
-    firstTeam: sortedStandings[0]?.team,
-  });
-
-  console.log("[STANDINGS DEBUG]", {
-    loading: isLoading,
-    error: error?.message,
-    groups: data?.groups?.length,
-    selectedGroup: group?.name,
-    teams: sortedStandings.length,
-    firstTeam: sortedStandings[0]?.team,
-  });
   return (
     <View
       style={[
@@ -205,7 +224,7 @@ export default function StandingsScreen() {
         <View style={styles.topLine}>
           <View>
             <Text style={[styles.eyebrow, { color: colors.primary }]}>
-              FVBCV · TEMPORADA 2026/27
+              {data?.competition ?? "FVBCV · TEMPORADA ACTUAL"}
             </Text>
             <View style={styles.titleRow}>
               <View
@@ -366,6 +385,53 @@ export default function StandingsScreen() {
                 />
               ))}
             </View>
+            {favoriteTeam ? (
+              <View style={[styles.evolutionCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <View style={styles.evolutionHeader}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.evolutionTitle, { color: colors.foreground }]}>Evolución de {favoriteTeam}</Text>
+                    <Text style={[styles.evolutionSubtitle, { color: colors.mutedForeground }]}>Historial de la temporada actual</Text>
+                  </View>
+                  {latestFavoriteStanding ? (
+                    <View style={[styles.evolutionPosition, { backgroundColor: colors.secondary }]}>
+                      <Text style={[styles.evolutionPositionText, { color: colors.primary }]}>#{latestFavoriteStanding.position}</Text>
+                    </View>
+                  ) : null}
+                </View>
+                {evolutionQuery.isLoading ? (
+                  <ActivityIndicator color={colors.accent} />
+                ) : evolutionQuery.isError ? (
+                  <Text style={[styles.evolutionEmpty, { color: colors.mutedForeground }]}>Historial temporalmente no disponible.</Text>
+                ) : latestFavoriteStanding ? (
+                  <>
+                    {evolutionLinePoints.length > 1 ? (
+                      <Svg width="100%" height={76} viewBox="0 0 220 76">
+                        <Polyline points={evolutionLinePoints.map((point) => point.x + "," + point.y).join(" ")} fill="none" stroke={colors.accent} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+                        {evolutionLinePoints.map((point, index) => <Circle key={index} cx={point.x} cy={point.y} r={3.5} fill={colors.accent} />)}
+                      </Svg>
+                    ) : (
+                      <Text style={[styles.evolutionEmpty, { color: colors.mutedForeground }]}>Se ha guardado el primer registro. La evolución aparecerá cuando cambie la clasificación.</Text>
+                    )}
+                    <View style={styles.evolutionStats}>
+                      <View>
+                        <Text style={[styles.evolutionStatLabel, { color: colors.mutedForeground }]}>PUESTO</Text>
+                        <Text style={[styles.evolutionStatValue, { color: colors.foreground }]}>{firstFavoriteStanding?.position ?? latestFavoriteStanding.position} → {latestFavoriteStanding.position}</Text>
+                      </View>
+                      <View>
+                        <Text style={[styles.evolutionStatLabel, { color: colors.mutedForeground }]}>PUNTOS</Text>
+                        <Text style={[styles.evolutionStatValue, { color: colors.foreground }]}>{firstFavoriteStanding?.points ?? latestFavoriteStanding.points} → {latestFavoriteStanding.points}</Text>
+                      </View>
+                      <View>
+                        <Text style={[styles.evolutionStatLabel, { color: colors.mutedForeground }]}>REGISTROS</Text>
+                        <Text style={[styles.evolutionStatValue, { color: colors.foreground }]}>{favoriteHistory.length}</Text>
+                      </View>
+                    </View>
+                  </>
+                ) : (
+                  <Text style={[styles.evolutionEmpty, { color: colors.mutedForeground }]}>Todavía no hay snapshots para este equipo.</Text>
+                )}
+              </View>
+            ) : null}
           </>
         ) : (
           <View style={styles.emptyState}>
@@ -588,6 +654,16 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "700",
   },
+  evolutionCard: { borderWidth: 1, borderRadius: 16, padding: 14, marginTop: 18, gap: 9 },
+  evolutionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  evolutionTitle: { fontSize: 14, fontWeight: "700" },
+  evolutionSubtitle: { fontSize: 11, marginTop: 3 },
+  evolutionPosition: { borderRadius: 10, minWidth: 42, minHeight: 34, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
+  evolutionPositionText: { fontSize: 15, fontWeight: "800" },
+  evolutionEmpty: { fontSize: 11, lineHeight: 17 },
+  evolutionStats: { flexDirection: "row", justifyContent: "space-between", gap: 10, marginTop: 2 },
+  evolutionStatLabel: { fontSize: 9, fontWeight: "700", letterSpacing: 0.6 },
+  evolutionStatValue: { fontSize: 14, fontWeight: "800", marginTop: 3 },
   sourceLink: {
     minHeight: 48,
     flexDirection: "row",
