@@ -333,6 +333,139 @@ const hourlyRefresh = setInterval(() => {
 }, CACHE_DURATION_MS);
 hourlyRefresh.unref?.();
 
+router.get("/competition/evolution", async (req, res) => {
+  if (!process.env.DATABASE_URL) {
+    res.status(503).json({ error: "El historial de rendimiento requiere una base de datos configurada." });
+    return;
+  }
+
+  try {
+    const { and, asc, eq } = await import("drizzle-orm");
+    const {
+      db,
+      competitionGroups,
+      competitionSeasons,
+      competitionTeams,
+      standingsSnapshotRows,
+      standingsSnapshots,
+    } = await import("@workspace/db");
+
+    const [season] = await db.select({
+      id: competitionSeasons.id,
+      name: competitionSeasons.name,
+      seasonKey: competitionSeasons.seasonKey,
+      syncedAt: competitionSeasons.syncedAt,
+    }).from(competitionSeasons).where(eq(competitionSeasons.isActive, true)).limit(1);
+
+    if (!season) {
+      res.json({ competition: null, seasonKey: null, updatedAt: null, groups: [] });
+      return;
+    }
+
+    const requestedGroup = typeof req.query.groupId === "string" ? req.query.groupId : null;
+    const filters = requestedGroup
+      ? and(
+          eq(standingsSnapshots.seasonId, season.id),
+          eq(competitionGroups.sourceGroupId, requestedGroup),
+        )
+      : eq(standingsSnapshots.seasonId, season.id);
+
+    const rows = await db.select({
+      snapshotId: standingsSnapshots.id,
+      capturedAt: standingsSnapshots.capturedAt,
+      sourceGroupId: competitionGroups.sourceGroupId,
+      groupName: competitionGroups.name,
+      teamName: competitionTeams.name,
+      teamLogo: competitionTeams.logo,
+      position: standingsSnapshotRows.position,
+      played: standingsSnapshotRows.played,
+      wins3: standingsSnapshotRows.wins3,
+      wins2: standingsSnapshotRows.wins2,
+      losses1: standingsSnapshotRows.losses1,
+      losses0: standingsSnapshotRows.losses0,
+      noShows: standingsSnapshotRows.noShows,
+      setsFor: standingsSnapshotRows.setsFor,
+      setsAgainst: standingsSnapshotRows.setsAgainst,
+      pointsFor: standingsSnapshotRows.pointsFor,
+      pointsAgainst: standingsSnapshotRows.pointsAgainst,
+      points: standingsSnapshotRows.points,
+    }).from(standingsSnapshots)
+      .innerJoin(competitionGroups, eq(competitionGroups.id, standingsSnapshots.groupId))
+      .innerJoin(standingsSnapshotRows, eq(standingsSnapshotRows.snapshotId, standingsSnapshots.id))
+      .innerJoin(competitionTeams, eq(competitionTeams.id, standingsSnapshotRows.teamId))
+      .where(filters)
+      .orderBy(asc(standingsSnapshots.capturedAt), asc(standingsSnapshotRows.position));
+
+    const groups = new Map<string, {
+      id: string;
+      name: string;
+      snapshots: Map<number, {
+        id: number;
+        capturedAt: Date;
+        standings: Array<{
+          team: string;
+          logo: string | null;
+          position: number;
+          played: number;
+          wins3: number;
+          wins2: number;
+          losses1: number;
+          losses0: number;
+          noShows: number;
+          setsFor: number;
+          setsAgainst: number;
+          pointsFor: number;
+          pointsAgainst: number;
+          points: number;
+        }>;
+      }>;
+    }>();
+
+    for (const row of rows) {
+      let group = groups.get(row.sourceGroupId);
+      if (!group) {
+        group = { id: row.sourceGroupId, name: row.groupName, snapshots: new Map() };
+        groups.set(row.sourceGroupId, group);
+      }
+      let snapshot = group.snapshots.get(row.snapshotId);
+      if (!snapshot) {
+        snapshot = { id: row.snapshotId, capturedAt: row.capturedAt, standings: [] };
+        group.snapshots.set(row.snapshotId, snapshot);
+      }
+      snapshot.standings.push({
+        team: row.teamName,
+        logo: row.teamLogo,
+        position: row.position,
+        played: row.played,
+        wins3: row.wins3,
+        wins2: row.wins2,
+        losses1: row.losses1,
+        losses0: row.losses0,
+        noShows: row.noShows,
+        setsFor: row.setsFor,
+        setsAgainst: row.setsAgainst,
+        pointsFor: row.pointsFor,
+        pointsAgainst: row.pointsAgainst,
+        points: row.points,
+      });
+    }
+
+    res.json({
+      competition: season.name,
+      seasonKey: season.seasonKey,
+      updatedAt: season.syncedAt,
+      groups: [...groups.values()].map((group) => ({
+        id: group.id,
+        name: group.name,
+        snapshots: [...group.snapshots.values()],
+      })),
+    });
+  } catch (error) {
+    logger.error({ err: error }, "No se pudo consultar la evolución de FVBCV");
+    res.status(500).json({ error: "No se pudo consultar la evolución de la competición." });
+  }
+});
+
 router.get("/competition", async (req, res) => {
   const forceRefresh = req.query.refresh === "true" || req.query.refresh === "1";
   try {
