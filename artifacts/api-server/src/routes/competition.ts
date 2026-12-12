@@ -22,7 +22,7 @@ const router: IRouter = Router();
 async function persistCompetition(data: CompetitionResponse): Promise<void> {
   if (!process.env.DATABASE_URL) return;
   try {
-    const { syncCurrentCompetition } = await import("@workspace/db/src/sync-current-season");
+    const { syncCurrentCompetition } = await import("@workspace/db/sync-current-season");
     await syncCurrentCompetition(data);
   } catch (error) {
     logger.error({ err: error }, "No se pudieron persistir los datos actuales de FVBCV");
