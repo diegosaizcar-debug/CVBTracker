@@ -167,15 +167,6 @@ export default function StandingsScreen() {
     teams: sortedStandings.length,
     firstTeam: sortedStandings[0]?.team,
   });
-
-  console.log("[STANDINGS DEBUG]", {
-    loading: isLoading,
-    error: error?.message,
-    groups: data?.groups?.length,
-    selectedGroup: group?.name,
-    teams: sortedStandings.length,
-    firstTeam: sortedStandings[0]?.team,
-  });
   return (
     <View
       style={[
@@ -205,7 +196,7 @@ export default function StandingsScreen() {
         <View style={styles.topLine}>
           <View>
             <Text style={[styles.eyebrow, { color: colors.primary }]}>
-              FVBCV · TEMPORADA 2026/27
+              {data?.competition ?? "FVBCV · TEMPORADA ACTUAL"}
             </Text>
             <View style={styles.titleRow}>
               <View
