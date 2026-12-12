@@ -42,3 +42,6 @@ jobs:
 
       - name: Build API server
         run: pnpm --filter @workspace/api-server run build
+
+      - name: Typecheck mobile app
+        run: pnpm --filter @workspace/mobile run typecheck
