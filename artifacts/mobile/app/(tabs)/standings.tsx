@@ -286,10 +286,10 @@ export default function StandingsScreen() {
     }
   };
   const comparisonMetrics = comparisonA && comparisonB ? [
-    { label: "Puntos", a: comparisonA.points, b: comparisonB.points, format: (v: number) => String(v) },
-    { label: "Puntos / partido", a: comparisonA.played ? comparisonA.points / comparisonA.played : 0, b: comparisonB.played ? comparisonB.points / comparisonB.played : 0, format: (v: number) => v.toFixed(2) },
-    { label: "Victorias", a: comparisonA.played ? (comparisonA.wins3 + comparisonA.wins2) / comparisonA.played * 100 : 0, b: comparisonB.played ? (comparisonB.wins3 + comparisonB.wins2) / comparisonB.played * 100 : 0, format: (v: number) => Math.round(v) + "%" },
-    { label: "Ratio de sets", a: comparisonA.setsFor + comparisonA.setsAgainst ? comparisonA.setsFor / (comparisonA.setsFor + comparisonA.setsAgainst) * 100 : 0, b: comparisonB.setsFor + comparisonB.setsAgainst ? comparisonB.setsFor / (comparisonB.setsFor + comparisonB.setsAgainst) * 100 : 0, format: (v: number) => Math.round(v) + "%" },
+    { label: "Puntos", a: comparisonA.points, b: comparisonB.points, format: (v: number) => String(v), neutral: false },
+    { label: "Puntos / partido", a: comparisonA.played ? comparisonA.points / comparisonA.played : 0, b: comparisonB.played ? comparisonB.points / comparisonB.played : 0, format: (v: number) => v.toFixed(2), neutral: false },
+    { label: "Victorias", a: comparisonA.played ? (comparisonA.wins3 + comparisonA.wins2) / comparisonA.played * 100 : 0, b: comparisonB.played ? (comparisonB.wins3 + comparisonB.wins2) / comparisonB.played * 100 : 0, format: (v: number) => Math.round(v) + "%", neutral: false },
+    { label: "Ratio de sets", a: comparisonA.setsFor + comparisonA.setsAgainst ? comparisonA.setsFor / (comparisonA.setsFor + comparisonA.setsAgainst) * 100 : 0, b: comparisonB.setsFor + comparisonB.setsAgainst ? comparisonB.setsFor / (comparisonB.setsFor + comparisonB.setsAgainst) * 100 : 0, format: (v: number) => Math.round(v) + "%", neutral: false },
     { label: "Partidos jugados", a: comparisonA.played, b: comparisonB.played, format: (v: number) => String(v), neutral: true },
   ] : [];
   return (
