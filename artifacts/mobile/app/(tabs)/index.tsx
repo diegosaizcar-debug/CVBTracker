@@ -264,7 +264,7 @@ function MatchCard({
 
       {prediction ? (
         <Text style={[styles.predictionInfo, { color: colors.mutedForeground }]}>
-          Estimación orientativa · confianza {prediction.confidence} · {prediction.sample} PJ mínimo · forma reciente y rendimiento como {match.homeTeam === match.homeTeam ? "local/visitante" : "visitante"}
+          Estimación orientativa · confianza {prediction.confidence} · {prediction.sample} PJ mínimo · racha reciente y rendimiento por sede
         </Text>
       ) : match.status !== "finished" && match.status !== "postponed" &&
           match.status !== "suspended" && match.status !== "bye" ? (
