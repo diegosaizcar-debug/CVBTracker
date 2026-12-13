@@ -54,7 +54,6 @@ export default function AnalysisScreen() {
   const sorted = useMemo(() => [...standings].sort((a,b) => a.position-b.position), [standings]);
   const [teamA, setTeamA] = useState<string | null>(null);
   const [teamB, setTeamB] = useState<string | null>(null);
-  const [scenario, setScenario] = useState<Record<string, string>>({});
   const [monthOffset, setMonthOffset] = useState(0);
   const [forecasts, setForecasts] = useState<Forecast[]>([]);
   const [forecastReady, setForecastReady] = useState(false);
@@ -120,24 +119,6 @@ export default function AnalysisScreen() {
     { label: "Partidos jugados", a: comparisonA.played, b: comparisonB.played, format: String, neutral: true },
   ] : [];
 
-  const upcoming = matches.filter((match) => !["finished", "postponed", "suspended", "bye"].includes(match.status));
-  const simulated = sorted.map((standing) => ({ ...standing }));
-  for (const match of upcoming) {
-    const winner = scenario[match.id];
-    if (!winner) continue;
-    const home = simulated.find((item) => item.team === match.homeTeam);
-    const away = simulated.find((item) => item.team === match.awayTeam);
-    if (!home || !away) continue;
-    home.played += 1; away.played += 1;
-    if (winner === match.homeTeam) {
-      home.wins3 += 1; home.points += 3; home.setsFor += 3; home.setsAgainst += 1;
-      away.losses0 += 1; away.setsFor += 1; away.setsAgainst += 3;
-    } else {
-      away.wins3 += 1; away.points += 3; away.setsFor += 3; away.setsAgainst += 1;
-      home.losses0 += 1; home.setsFor += 1; home.setsAgainst += 3;
-    }
-  }
-  simulated.sort((a,b) => b.points-a.points || (b.wins3+b.wins2)-(a.wins3+a.wins2) || (b.setsFor-b.setsAgainst)-(a.setsFor-a.setsAgainst));
   const settled = forecasts.map((forecast) => {
     const match = matches.find((item) => item.id === forecast.id);
     const sets = match?.status === "finished" ? parseSets(match.score) : null;
@@ -174,16 +155,6 @@ export default function AnalysisScreen() {
       <Text style={[styles.muted,{color:colors.mutedForeground}]}>La ventaja estadística no garantiza el resultado de un partido.</Text>
     </Panel>
 
-    <Panel title="Simulador de clasificación" subtitle="Marca un ganador en los partidos pendientes para ver una tabla hipotética. No modifica los datos oficiales.">
-      <Text style={[styles.muted,{color:colors.mutedForeground}]}>Supuesto simplificado: cada victoria simulada es 3–1 y otorga 3 puntos al ganador y 0 al perdedor.</Text>
-      {upcoming.slice(0,12).map((match) => <View key={match.id} style={[styles.scenarioRow,{borderTopColor:colors.border}]}>
-        <View style={{flex:1}}><Text style={[styles.scenarioTitle,{color:colors.foreground}]}>{match.homeTeam} – {match.awayTeam}</Text><Text style={[styles.muted,{color:colors.mutedForeground}]}>{match.round ? "Jornada "+match.round : "Próximo partido"}</Text></View>
-        {([match.homeTeam,match.awayTeam] as const).map((team) => <Pressable key={team} onPress={() => setScenario((old) => ({...old,[match.id]:old[match.id]===team ? "" : team}))} style={[styles.pick,{backgroundColor:scenario[match.id]===team?colors.accent:colors.secondary}]}><Text numberOfLines={1} style={{fontSize:10,fontWeight:"700",color:scenario[match.id]===team?colors.accentForeground:colors.foreground}}>{team}</Text></Pressable>)}
-      </View>)}
-      <View style={styles.simHeading}><Text style={[styles.panelTitle,{color:colors.foreground}]}>Clasificación simulada</Text><Pressable onPress={() => setScenario({})}><Text style={{color:colors.primary,fontSize:11,fontWeight:"700"}}>Reiniciar</Text></Pressable></View>
-      {simulated.map((team,index) => <View key={team.team} style={[styles.tableRow,{borderTopColor:colors.border}]}><Text style={[styles.position,{color:colors.mutedForeground}]}>{index+1}</Text><Text numberOfLines={1} style={[styles.tableTeam,{color:colors.foreground}]}>{team.team}</Text><Text style={[styles.tablePoints,{color:colors.primary}]}>{team.points} pts</Text></View>)}
-    </Panel>
-
     <Panel title="Calendario mensual" subtitle={calendarMatches.length + " partidos en el mes seleccionado."}>
       <View style={styles.monthNav}><Pressable onPress={() => setMonthOffset((v)=>v-1)}><Feather name="chevron-left" size={22} color={colors.primary}/></Pressable><Text style={[styles.panelTitle,{color:colors.foreground}]}>{calendarDate.toLocaleDateString("es-ES",{month:"long",year:"numeric"})}</Text><Pressable onPress={() => setMonthOffset((v)=>v+1)}><Feather name="chevron-right" size={22} color={colors.primary}/></Pressable></View>
       {calendarMatches.length ? calendarMatches.map((match) => <View key={match.id} style={[styles.calendarRow,{borderTopColor:colors.border}]}><View style={[styles.dayBadge,{backgroundColor:colors.secondary}]}><Text style={[styles.dayText,{color:colors.primary}]}>{new Date(match.date!).getDate()}</Text></View><View style={{flex:1}}><Text style={[styles.scenarioTitle,{color:colors.foreground}]}>{match.homeTeam} – {match.awayTeam}</Text><Text style={[styles.muted,{color:colors.mutedForeground}]}>{match.time ?? "Hora pendiente"} · {match.statusLabel}</Text></View><Text style={[styles.calendarScore,{color:colors.primary}]}>{match.score ?? "vs"}</Text></View>) : <Text style={[styles.muted,{color:colors.mutedForeground}]}>No hay partidos programados para este mes.</Text>}
@@ -214,14 +185,6 @@ const styles = StyleSheet.create({
   metricRow:{borderTopWidth:StyleSheet.hairlineWidth,paddingVertical:8,flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8},
   metricValue:{minWidth:45,textAlign:"center",fontSize:12,fontWeight:"800"},
   metricLabel:{flex:1,textAlign:"center",fontSize:10,fontWeight:"600"},
-  scenarioRow:{borderTopWidth:StyleSheet.hairlineWidth,paddingVertical:9,flexDirection:"row",alignItems:"center",gap:5},
-  scenarioTitle:{fontSize:11,fontWeight:"700"},
-  pick:{maxWidth:78,minWidth:56,paddingHorizontal:7,paddingVertical:8,borderRadius:9,alignItems:"center"},
-  simHeading:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginTop:8},
-  tableRow:{borderTopWidth:StyleSheet.hairlineWidth,paddingVertical:8,flexDirection:"row",alignItems:"center",gap:10},
-  position:{width:20,fontSize:11,fontWeight:"800"},
-  tableTeam:{flex:1,fontSize:11,fontWeight:"700"},
-  tablePoints:{fontSize:11,fontWeight:"800"},
   monthNav:{flexDirection:"row",alignItems:"center",justifyContent:"space-between"},
   calendarRow:{borderTopWidth:StyleSheet.hairlineWidth,paddingVertical:9,flexDirection:"row",alignItems:"center",gap:10},
   dayBadge:{width:34,height:34,borderRadius:10,alignItems:"center",justifyContent:"center"},
