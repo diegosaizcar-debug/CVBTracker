@@ -1,6 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useGetCompetition, type Match, type Standing } from "@workspace/api-client-react";
+import { useGetCompetition, type Standing } from "@workspace/api-client-react";
 import React, { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -77,6 +77,7 @@ export default function AnalysisScreen() {
     if (!forecastReady || !group) return;
     const next = [...forecasts];
     const byId = new Map(next.map((item) => [item.id, item]));
+    let added = false;
     for (const match of matches) {
       if (match.status !== "finished" && match.status !== "postponed" && match.status !== "suspended" && match.status !== "bye") {
         const home = standings.find((item) => item.team === match.homeTeam);
@@ -85,9 +86,11 @@ export default function AnalysisScreen() {
           const record = { id: match.id, homeTeam: match.homeTeam, awayTeam: match.awayTeam, homeProbability: predict(home, away), createdAt: new Date().toISOString() };
           next.push(record);
           byId.set(match.id, record);
+          added = true;
         }
       }
     }
+    if (!added) return;
     const bounded = next.slice(-250);
     setForecasts(bounded);
     void AsyncStorage.setItem(FORECAST_KEY, JSON.stringify(bounded));
