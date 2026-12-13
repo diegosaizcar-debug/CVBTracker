@@ -91,6 +91,7 @@ export default function AnalysisScreen() {
   const [teamA, setTeamA] = useState<string | null>(null);
   const [teamB, setTeamB] = useState<string | null>(null);
   const [monthOffset, setMonthOffset] = useState(0);
+  const [selectedCalendarDay, setSelectedCalendarDay] = useState<number | null>(null);
   const [forecasts, setForecasts] = useState<Forecast[]>([]);
   const [forecastReady, setForecastReady] = useState(false);
 
@@ -171,6 +172,8 @@ export default function AnalysisScreen() {
     const date = new Date(match.date);
     return date.getMonth() === calendarDate.getMonth() && date.getFullYear() === calendarDate.getFullYear();
   }).sort((a,b) => new Date(a.date!).getTime()-new Date(b.date!).getTime());
+  const calendarDays = [...new Set(calendarMatches.map((match) => new Date(match.date!).getDate()))].sort((a,b) => a-b);
+  const visibleCalendarMatches = selectedCalendarDay === null ? calendarMatches : calendarMatches.filter((match) => new Date(match.date!).getDate() === selectedCalendarDay);
 
   if (isLoading) return <View style={[styles.center, { backgroundColor: colors.background }]}><ActivityIndicator color={colors.accent} size="large" /></View>;
   if (error || !data || !group) return <View style={[styles.center, { backgroundColor: colors.background }]}><Text style={{ color: colors.foreground }}>No se han podido cargar los datos de FVBCV.</Text></View>;
@@ -192,8 +195,16 @@ export default function AnalysisScreen() {
     </Panel>
 
     <Panel title="Calendario mensual" subtitle={calendarMatches.length + " partidos en el mes seleccionado."}>
-      <View style={styles.monthNav}><Pressable onPress={() => setMonthOffset((v)=>v-1)}><Feather name="chevron-left" size={22} color={colors.primary}/></Pressable><Text style={[styles.panelTitle,{color:colors.foreground}]}>{calendarDate.toLocaleDateString("es-ES",{month:"long",year:"numeric"})}</Text><Pressable onPress={() => setMonthOffset((v)=>v+1)}><Feather name="chevron-right" size={22} color={colors.primary}/></Pressable></View>
-      {calendarMatches.length ? calendarMatches.map((match) => <View key={match.id} style={[styles.calendarRow,{borderTopColor:colors.border}]}><View style={[styles.dayBadge,{backgroundColor:colors.secondary}]}><Text style={[styles.dayText,{color:colors.primary}]}>{new Date(match.date!).getDate()}</Text></View><View style={{flex:1}}><Text style={[styles.scenarioTitle,{color:colors.foreground}]}>{match.homeTeam} – {match.awayTeam}</Text><Text style={[styles.muted,{color:colors.mutedForeground}]}>{match.time ?? "Hora pendiente"} · {match.statusLabel}</Text></View><Text style={[styles.calendarScore,{color:colors.primary}]}>{match.score ?? "vs"}</Text></View>) : <Text style={[styles.muted,{color:colors.mutedForeground}]}>No hay partidos programados para este mes.</Text>}
+      <View style={styles.monthNav}><Pressable onPress={() => { setMonthOffset((v)=>v-1); setSelectedCalendarDay(null); }}><Feather name="chevron-left" size={22} color={colors.primary}/></Pressable><Text style={[styles.panelTitle,{color:colors.foreground}]}>{calendarDate.toLocaleDateString("es-ES",{month:"long",year:"numeric"})}</Text><Pressable onPress={() => { setMonthOffset((v)=>v+1); setSelectedCalendarDay(null); }}><Feather name="chevron-right" size={22} color={colors.primary}/></Pressable></View>
+      <View style={styles.calendarDays}>
+        <Pressable onPress={() => setSelectedCalendarDay(null)} style={[styles.calendarDayButton,{backgroundColor:selectedCalendarDay===null?colors.accent:colors.secondary}]}>
+          <Text style={{color:selectedCalendarDay===null?colors.accentForeground:colors.foreground,fontSize:10,fontWeight:"800"}}>Todos</Text>
+        </Pressable>
+        {calendarDays.map((day) => <Pressable key={day} onPress={() => setSelectedCalendarDay(day)} style={[styles.calendarDayButton,{backgroundColor:selectedCalendarDay===day?colors.accent:colors.secondary}]}>
+          <Text style={{color:selectedCalendarDay===day?colors.accentForeground:colors.foreground,fontSize:10,fontWeight:"800"}}>{day}</Text>
+        </Pressable>)}
+      </View>
+      {visibleCalendarMatches.length ? visibleCalendarMatches.map((match) => <View key={match.id} style={[styles.calendarRow,{borderTopColor:colors.border}]}><View style={[styles.dayBadge,{backgroundColor:colors.secondary}]}><Text style={[styles.dayText,{color:colors.primary}]}>{new Date(match.date!).getDate()}</Text></View><View style={{flex:1}}><Text style={[styles.scenarioTitle,{color:colors.foreground}]}>{match.homeTeam} – {match.awayTeam}</Text><Text style={[styles.muted,{color:colors.mutedForeground}]}>{match.time ?? "Hora pendiente"} · {match.statusLabel}</Text></View><Text style={[styles.calendarScore,{color:colors.primary}]}>{match.score ?? "vs"}</Text></View>) : <Text style={[styles.muted,{color:colors.mutedForeground}]}>No hay partidos programados para este mes.</Text>}
     </Panel>
 
     <Panel title="Precisión de pronósticos" subtitle="Solo cuenta predicciones guardadas antes de que el partido finalice.">
@@ -223,6 +234,8 @@ const styles = StyleSheet.create({
   metricLabel:{flex:1,textAlign:"center",fontSize:10,fontWeight:"600"},
   monthNav:{flexDirection:"row",alignItems:"center",justifyContent:"space-between"},
   scenarioTitle:{fontSize:11,fontWeight:"700"},
+  calendarDays:{flexDirection:"row",flexWrap:"wrap",gap:6},
+  calendarDayButton:{minWidth:31,height:30,borderRadius:8,alignItems:"center",justifyContent:"center",paddingHorizontal:8},
   calendarRow:{borderTopWidth:StyleSheet.hairlineWidth,paddingVertical:9,flexDirection:"row",alignItems:"center",gap:10},
   dayBadge:{width:34,height:34,borderRadius:10,alignItems:"center",justifyContent:"center"},
   dayText:{fontSize:13,fontWeight:"900"},
