@@ -42,6 +42,28 @@ type CompetitionEvolutionResponse = {
   groups: Array<{ id: string; name: string; snapshots: EvolutionSnapshot[] }>;
 };
 
+
+type VenueRecord = { played: number; wins: number; losses: number };
+
+function getVenueRecord(team: string, matches: Match[], venue: "home" | "away"): VenueRecord {
+  const record: VenueRecord = { played: 0, wins: 0, losses: 0 };
+  for (const match of matches) {
+    if (match.status !== "finished") continue;
+    const isHome = match.homeTeam === team;
+    const isAway = match.awayTeam === team;
+    if (venue === "home" ? !isHome : !isAway) continue;
+    const score = match.score?.match(/^\\s*(\\d+)\\s*[-–:]\\s*(\\d+)/);
+    if (!score) continue;
+    const teamSets = Number(isHome ? score[1] : score[2]);
+    const opponentSets = Number(isHome ? score[2] : score[1]);
+    if (teamSets === opponentSets) continue;
+    record.played += 1;
+    if (teamSets > opponentSets) record.wins += 1;
+    else record.losses += 1;
+  }
+  return record;
+}
+
 function StandingItem({
   standing,
   isFavorite,
@@ -464,6 +486,30 @@ export default function StandingsScreen() {
                         ))}
                       </View>
                       <View style={styles.profileFormHeader}>
+                        <Text style={[styles.profileFormTitle, { color: colors.foreground }]}>RENDIMIENTO POR SEDE</Text>
+                        <Text style={[styles.evolutionSubtitle, { color: colors.mutedForeground }]}>Solo partidos finalizados</Text>
+                      </View>
+                      <View style={styles.venueStatsRow}>
+                        {([
+                          { label: "EN CASA", record: getVenueRecord(favoriteTeam, group?.matches ?? [], "home"), icon: "home" as const },
+                          { label: "FUERA", record: getVenueRecord(favoriteTeam, group?.matches ?? [], "away"), icon: "navigation" as const },
+                        ]).map((item) => (
+                          <View key={item.label} style={[styles.venueStatCard, { backgroundColor: colors.secondary }]}>
+                            <View style={styles.venueStatHeading}>
+                              <Feather name={item.icon} size={13} color={colors.primary} />
+                              <Text style={[styles.profileStatLabel, { color: colors.mutedForeground }]}>{item.label}</Text>
+                            </View>
+                            <Text style={[styles.venueStatValue, { color: colors.foreground }]}>{item.record.wins}V · {item.record.losses}D</Text>
+                            <Text style={[styles.evolutionSubtitle, { color: colors.mutedForeground }]}>{item.record.played} partidos</Text>
+                            {item.record.played > 0 ? (
+                              <Text style={[styles.venueWinRate, { color: colors.primary }]}>{Math.round(item.record.wins / item.record.played * 100)}% victorias</Text>
+                            ) : (
+                              <Text style={[styles.evolutionSubtitle, { color: colors.mutedForeground }]}>Sin datos todavía</Text>
+                            )}
+                          </View>
+                        ))}
+                      </View>
+                      <View style={styles.profileFormHeader}>
                         <Text style={[styles.profileFormTitle, { color: colors.foreground }]}>RACHA RECIENTE</Text>
                         <Text style={[styles.evolutionSubtitle, { color: colors.mutedForeground }]}>Últimos 5 partidos</Text>
                       </View>
@@ -720,6 +766,11 @@ const styles = StyleSheet.create({
   formDot: { width: 6, height: 6, borderRadius: 3 },
   teamProfileCard: { borderWidth: 1, borderRadius: 18, padding: 16, marginTop: 16, gap: 13 },
   profileStats: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  venueStatsRow: { flexDirection: "row", gap: 9 },
+  venueStatCard: { flex: 1, minWidth: 0, borderRadius: 13, padding: 11, gap: 5 },
+  venueStatHeading: { flexDirection: "row", alignItems: "center", gap: 6 },
+  venueStatValue: { fontSize: 17, fontWeight: "800" },
+  venueWinRate: { fontSize: 11, fontWeight: "700" },
   profileStatTile: { flexGrow: 1, flexBasis: "21%", minWidth: 62, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 8, alignItems: "center", gap: 4 },
   profileStatValue: { fontSize: 17, fontWeight: "800" },
   profileStatLabel: { fontSize: 8, fontWeight: "800", letterSpacing: 0.4 },
