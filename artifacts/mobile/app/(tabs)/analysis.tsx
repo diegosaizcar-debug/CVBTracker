@@ -222,6 +222,7 @@ const styles = StyleSheet.create({
   metricValue:{minWidth:45,textAlign:"center",fontSize:12,fontWeight:"800"},
   metricLabel:{flex:1,textAlign:"center",fontSize:10,fontWeight:"600"},
   monthNav:{flexDirection:"row",alignItems:"center",justifyContent:"space-between"},
+  scenarioTitle:{fontSize:11,fontWeight:"700"},
   calendarRow:{borderTopWidth:StyleSheet.hairlineWidth,paddingVertical:9,flexDirection:"row",alignItems:"center",gap:10},
   dayBadge:{width:34,height:34,borderRadius:10,alignItems:"center",justifyContent:"center"},
   dayText:{fontSize:13,fontWeight:"900"},
