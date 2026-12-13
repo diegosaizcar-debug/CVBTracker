@@ -186,7 +186,7 @@ export default function StandingsScreen() {
     const finished = (group?.matches ?? [])
       .filter((match) => match.status === "finished" && (match.homeTeam === team || match.awayTeam === team) && Boolean(match.score))
       .map((match) => {
-        const score = match.score?.match(/^\\s*(\\d+)\\s*[-–:]\\s*(\\d+)/);
+        const score = match.score?.match(/^\s*(\d+)\s*[-–:]\s*(\d+)/);
         if (!score) return null;
         const homeSets = Number(score[1]);
         const awaySets = Number(score[2]);
