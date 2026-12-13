@@ -44,7 +44,56 @@ type MatchPrediction = {
   sample: number;
 };
 
-function teamStrength(standing: Standing): number | null {
+type TeamFormSample = { rate: number; count: number };
+
+function getRecentForm(team: string, matches: Match[]): TeamFormSample | null {
+  const results = matches
+    .filter((match) => match.status === "finished" &&
+      (match.homeTeam === team || match.awayTeam === team))
+    .map((match) => {
+      const score = match.score?.match(/^\\s*(\\d+)\\s*[-–:]\\s*(\\d+)/);
+      if (!score) return null;
+      const homeSets = Number(score[1]);
+      const awaySets = Number(score[2]);
+      if (homeSets === awaySets) return null;
+      const won = match.homeTeam === team ? homeSets > awaySets : awaySets > homeSets;
+      return { date: match.date ? new Date(match.date).getTime() : 0, won };
+    })
+    .filter((item): item is { date: number; won: boolean } => item !== null)
+    .sort((a, b) => b.date - a.date)
+    .slice(0, 5);
+  return results.length
+    ? { rate: results.filter((item) => item.won).length / results.length, count: results.length }
+    : null;
+}
+
+function getVenueForm(
+  team: string,
+  matches: Match[],
+  venue: "home" | "away",
+): TeamFormSample | null {
+  const results = matches
+    .filter((match) => match.status === "finished" &&
+      (venue === "home" ? match.homeTeam === team : match.awayTeam === team))
+    .map((match) => {
+      const score = match.score?.match(/^\\s*(\\d+)\\s*[-–:]\\s*(\\d+)/);
+      if (!score) return null;
+      const homeSets = Number(score[1]);
+      const awaySets = Number(score[2]);
+      if (homeSets === awaySets) return null;
+      return venue === "home" ? homeSets > awaySets : awaySets > homeSets;
+    })
+    .filter((won): won is boolean => won !== null);
+  return results.length
+    ? { rate: results.filter(Boolean).length / results.length, count: results.length }
+    : null;
+}
+
+function teamStrength(
+  standing: Standing,
+  matches: Match[],
+  venue: "home" | "away",
+): { strength: number; recentCount: number; venueCount: number } | null {
   if (standing.played < 2) return null;
   const totalSets = standing.setsFor + standing.setsAgainst;
   const totalPoints = standing.pointsFor + standing.pointsAgainst;
@@ -52,53 +101,65 @@ function teamStrength(standing: Standing): number | null {
   const winRate = Math.max(0, Math.min(1, (standing.wins3 + standing.wins2) / standing.played));
   const setRate = totalSets > 0 ? standing.setsFor / totalSets : 0.5;
   const pointRate = totalPoints > 0 ? standing.pointsFor / totalPoints : 0.5;
-
-  return pointsPerMatch * 0.45 + winRate * 0.2 + setRate * 0.2 + pointRate * 0.15;
+  const baseStrength = pointsPerMatch * 0.45 + winRate * 0.2 + setRate * 0.2 + pointRate * 0.15;
+  const recent = getRecentForm(standing.team, matches);
+  const venueForm = getVenueForm(standing.team, matches, venue);
+  let weightedStrength = baseStrength * 0.8;
+  let totalWeight = 0.8;
+  if (recent) {
+    weightedStrength += recent.rate * 0.12;
+    totalWeight += 0.12;
+  }
+  if (venueForm) {
+    weightedStrength += venueForm.rate * 0.08;
+    totalWeight += 0.08;
+  }
+  return {
+    strength: weightedStrength / totalWeight,
+    recentCount: recent?.count ?? 0,
+    venueCount: venueForm?.count ?? 0,
+  };
 }
 
 function predictMatch(
   match: Match,
   standings: Standing[],
+  matches: Match[],
 ): MatchPrediction | null {
   if (match.status === "finished" || match.status === "postponed" ||
       match.status === "suspended" || match.status === "bye") return null;
-
   const home = standings.find((item) => item.team === match.homeTeam);
   const away = standings.find((item) => item.team === match.awayTeam);
   if (!home || !away) return null;
-
-  const homeStrength = teamStrength(home);
-  const awayStrength = teamStrength(away);
-  if (homeStrength === null || awayStrength === null) return null;
-
+  const homeProfile = teamStrength(home, matches, "home");
+  const awayProfile = teamStrength(away, matches, "away");
+  if (!homeProfile || !awayProfile) return null;
   const sample = Math.min(home.played, away.played);
-  const rawHomeProbability = 1 / (1 + Math.exp(-(homeStrength - awayStrength) * 7));
-  // Reduce extreme predictions when the teams have played only a few matches.
+  const rawHomeProbability = 1 / (1 + Math.exp(-((homeProfile.strength + 0.025) - awayProfile.strength) * 7));
   const reliability = Math.min(1, Math.sqrt(sample / 8));
   const homeProbability = 0.5 + (rawHomeProbability - 0.5) * reliability;
   const homePercent = Math.round(homeProbability * 100);
-  const confidence = sample >= 7 ? "alta" : sample >= 4 ? "media" : "baja";
-
-  return {
-    home: homePercent,
-    away: 100 - homePercent,
-    confidence,
-    sample,
-  };
+  const confidence = sample >= 7 && homeProfile.recentCount >= 3 && awayProfile.recentCount >= 3 &&
+    homeProfile.venueCount >= 2 && awayProfile.venueCount >= 2
+      ? "alta"
+      : sample >= 4 ? "media" : "baja";
+  return { home: homePercent, away: 100 - homePercent, confidence, sample };
 }
 
 function MatchCard({
   match,
   standings,
+  matches,
 }: {
   match: Match;
   standings: Standing[];
+  matches: Match[];
 }) {
   const colors = useColors();
   const isCritical =
     match.status === "postponed" || match.status === "suspended";
   const score = match.score?.split("(")[0]?.trim();
-  const prediction = predictMatch(match, standings);
+  const prediction = predictMatch(match, standings, matches);
 
   return (
     <View
@@ -203,7 +264,7 @@ function MatchCard({
 
       {prediction ? (
         <Text style={[styles.predictionInfo, { color: colors.mutedForeground }]}>
-          Pronóstico orientativo · confianza {prediction.confidence} · basado en {prediction.sample} partidos como mínimo
+          Estimación orientativa · confianza {prediction.confidence} · {prediction.sample} PJ mínimo · forma reciente y rendimiento como {match.homeTeam === match.homeTeam ? "local/visitante" : "visitante"}
         </Text>
       ) : match.status !== "finished" && match.status !== "postponed" &&
           match.status !== "suspended" && match.status !== "bye" ? (
@@ -612,7 +673,7 @@ export default function MatchesScreen() {
       <FlatList
         data={matches}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <MatchCard match={item} standings={group?.standings ?? []} />}
+        renderItem={({ item }) => <MatchCard match={item} standings={group?.standings ?? []} matches={group?.matches ?? []} />}
         ListHeaderComponent={header}
         ListEmptyComponent={emptyContent}
         ListFooterComponent={
