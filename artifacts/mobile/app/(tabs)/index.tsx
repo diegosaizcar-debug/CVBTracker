@@ -51,7 +51,7 @@ function getRecentForm(team: string, matches: Match[]): TeamFormSample | null {
     .filter((match) => match.status === "finished" &&
       (match.homeTeam === team || match.awayTeam === team))
     .map((match) => {
-      const score = match.score?.match(/^\\s*(\\d+)\\s*[-–:]\\s*(\\d+)/);
+      const score = match.score?.match(/^\s*(\d+)\s*[-–:]\s*(\d+)/);
       if (!score) return null;
       const homeSets = Number(score[1]);
       const awaySets = Number(score[2]);
@@ -76,7 +76,7 @@ function getVenueForm(
     .filter((match) => match.status === "finished" &&
       (venue === "home" ? match.homeTeam === team : match.awayTeam === team))
     .map((match) => {
-      const score = match.score?.match(/^\\s*(\\d+)\\s*[-–:]\\s*(\\d+)/);
+      const score = match.score?.match(/^\s*(\d+)\s*[-–:]\s*(\d+)/);
       if (!score) return null;
       const homeSets = Number(score[1]);
       const awaySets = Number(score[2]);
@@ -161,7 +161,7 @@ function MatchCard({
   const score = match.score?.split("(")[0]?.trim();
   const prediction = predictMatch(match, standings, matches);
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const headToHead = matches.filter((item) => item.status === "finished" && ((item.homeTeam === match.homeTeam && item.awayTeam === match.awayTeam) || (item.homeTeam === match.awayTeam && item.awayTeam === match.homeTeam))).map((item) => ({ match: item, sets: item.score?.match(/^\\s*(\\d+)\\s*[-–:]\\s*(\\d+)/) })).filter((item) => item.sets).slice(-5);
+  const headToHead = matches.filter((item) => item.status === "finished" && ((item.homeTeam === match.homeTeam && item.awayTeam === match.awayTeam) || (item.homeTeam === match.awayTeam && item.awayTeam === match.homeTeam))).map((item) => ({ match: item, sets: item.score?.match(/^\s*(\d+)\s*[-–:]\s*(\d+)/) })).filter((item) => item.sets).slice(-5);
 
   return (
     <View
@@ -307,7 +307,7 @@ function MatchCard({
           {match.venue ? <Text style={{ color: colors.mutedForeground, fontSize: 11 }}>Pabellón: {match.venue}</Text> : null}
           {prediction ? <Text style={{ color: colors.mutedForeground, fontSize: 11 }}>Estimación actual: {match.homeTeam} {prediction.home}% · {match.awayTeam} {prediction.away}% · confianza {prediction.confidence}.</Text> : <Text style={{ color: colors.mutedForeground, fontSize: 11 }}>No hay datos suficientes para estimar este partido.</Text>}
           <Text style={{ color: colors.foreground, fontSize: 11, fontWeight: "800", marginTop: 3 }}>ENFRENTAMIENTOS DE ESTA TEMPORADA</Text>
-          {headToHead.length ? headToHead.map(({ match: previous, sets }) => <Text key={previous.id} style={{ color: colors.mutedForeground, fontSize: 11 }}>{previous.homeTeam} {sets?.[0]}–{sets?.[1]} {previous.awayTeam} · {formatMatchDate(previous.date)}</Text>) : <Text style={{ color: colors.mutedForeground, fontSize: 11 }}>Todavía no hay enfrentamientos directos finalizados esta temporada.</Text>}
+          {headToHead.length ? headToHead.map(({ match: previous, sets }) => <Text key={previous.id} style={{ color: colors.mutedForeground, fontSize: 11 }}>{previous.homeTeam} {sets?.[1]}–{sets?.[2]} {previous.awayTeam} · {formatMatchDate(previous.date)}</Text>) : <Text style={{ color: colors.mutedForeground, fontSize: 11 }}>Todavía no hay enfrentamientos directos finalizados esta temporada.</Text>}
         </View>
       ) : null}
     </View>
