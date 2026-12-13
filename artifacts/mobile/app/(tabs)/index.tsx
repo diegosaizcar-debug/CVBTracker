@@ -174,6 +174,8 @@ function MatchCard({
     else if (currentAwaySets > currentHomeSets) totals.awayWins += 1;
     return totals;
   }, { homeWins: 0, awayWins: 0, homeSets: 0, awaySets: 0 });
+  const homeStanding = standings.find((item) => item.team === match.homeTeam);
+  const awayStanding = standings.find((item) => item.team === match.awayTeam);
 
   return (
     <View
@@ -316,6 +318,7 @@ function MatchCard({
         <View style={{ marginTop: 10, gap: 8 }}>
           <Text style={{ color: colors.foreground, fontSize: 12, fontWeight: "800" }}>FICHA DEL PARTIDO</Text>
           <Text style={{ color: colors.mutedForeground, fontSize: 11 }}>Jornada {match.round ?? "—"} · {formatMatchDate(match.date)} {match.time ?? ""}</Text>
+          {homeStanding && awayStanding ? <Text style={{ color: colors.mutedForeground, fontSize: 11 }}>Clasificación actual: {match.homeTeam} #{homeStanding.position} · {homeStanding.points} pts | {match.awayTeam} #{awayStanding.position} · {awayStanding.points} pts</Text> : null}
           {match.venue ? <Text style={{ color: colors.mutedForeground, fontSize: 11 }}>Pabellón: {match.venue}</Text> : null}
           {prediction ? <Text style={{ color: colors.mutedForeground, fontSize: 11 }}>Estimación actual: {match.homeTeam} {prediction.home}% · {match.awayTeam} {prediction.away}% · confianza {prediction.confidence}.</Text> : <Text style={{ color: colors.mutedForeground, fontSize: 11 }}>No hay datos suficientes para estimar este partido.</Text>}
           <Text style={{ color: colors.foreground, fontSize: 11, fontWeight: "800", marginTop: 3 }}>ENFRENTAMIENTOS DE ESTA TEMPORADA</Text>
