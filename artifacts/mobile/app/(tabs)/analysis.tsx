@@ -18,17 +18,53 @@ function parseSets(score: string | null): [number, number] | null {
   return match ? [Number(match[1]), Number(match[2])] : null;
 }
 
-function predict(home: Standing, away: Standing): number {
-  const strength = (team: Standing) => {
-    const sets = team.setsFor + team.setsAgainst;
-    const points = team.pointsFor + team.pointsAgainst;
-    return (team.points / Math.max(1, team.played * 3)) * .45
-      + ((team.wins3 + team.wins2) / Math.max(1, team.played)) * .2
-      + (sets ? team.setsFor / sets : .5) * .2
-      + (points ? team.pointsFor / points : .5) * .15;
-  };
-  const raw = 1 / (1 + Math.exp(-((strength(home) + .025) - strength(away)) * 7));
-  const reliability = Math.min(1, Math.sqrt(Math.min(home.played, away.played) / 8));
+type RateSample = { rate: number; count: number };
+
+function recentRate(team: string, matches: import("@workspace/api-client-react").Match[]): RateSample | null {
+  const values = matches.filter((match) => match.status === "finished" && (match.homeTeam === team || match.awayTeam === team))
+    .map((match) => {
+      const sets = parseSets(match.score);
+      if (!sets || sets[0] === sets[1]) return null;
+      return { date: match.date ? new Date(match.date).getTime() : 0, won: match.homeTeam === team ? sets[0] > sets[1] : sets[1] > sets[0] };
+    }).filter((item): item is { date: number; won: boolean } => item !== null)
+    .sort((a,b) => b.date-a.date).slice(0,5);
+  return values.length ? { rate: values.filter((item) => item.won).length / values.length, count: values.length } : null;
+}
+
+function venueRate(team: string, matches: import("@workspace/api-client-react").Match[], venue: "home" | "away"): RateSample | null {
+  const values = matches.filter((match) => match.status === "finished" && (venue === "home" ? match.homeTeam === team : match.awayTeam === team))
+    .map((match) => {
+      const sets = parseSets(match.score);
+      if (!sets || sets[0] === sets[1]) return null;
+      return venue === "home" ? sets[0] > sets[1] : sets[1] > sets[0];
+    }).filter((item): item is boolean => item !== null);
+  return values.length ? { rate: values.filter(Boolean).length / values.length, count: values.length } : null;
+}
+
+function strength(team: Standing, matches: import("@workspace/api-client-react").Match[], venue: "home" | "away") {
+  if (team.played < 2) return null;
+  const totalSets = team.setsFor + team.setsAgainst;
+  const totalPoints = team.pointsFor + team.pointsAgainst;
+  const base = Math.max(0, Math.min(1, team.points / (team.played * 3))) * .45
+    + Math.max(0, Math.min(1, (team.wins3 + team.wins2) / team.played)) * .2
+    + (totalSets ? team.setsFor / totalSets : .5) * .2
+    + (totalPoints ? team.pointsFor / totalPoints : .5) * .15;
+  const recent = recentRate(team.team, matches);
+  const atVenue = venueRate(team.team, matches, venue);
+  let total = base * .8;
+  let weight = .8;
+  if (recent) { total += recent.rate * .12; weight += .12; }
+  if (atVenue) { total += atVenue.rate * .08; weight += .08; }
+  return { value: total / weight, recentCount: recent?.count ?? 0, venueCount: atVenue?.count ?? 0 };
+}
+
+function predict(home: Standing, away: Standing, matches: import("@workspace/api-client-react").Match[]): number | null {
+  const homeStrength = strength(home, matches, "home");
+  const awayStrength = strength(away, matches, "away");
+  if (!homeStrength || !awayStrength) return null;
+  const sample = Math.min(home.played, away.played);
+  const raw = 1 / (1 + Math.exp(-((homeStrength.value + .025) - awayStrength.value) * 7));
+  const reliability = Math.min(1, Math.sqrt(sample / 8));
   return Math.round((.5 + (raw - .5) * reliability) * 100);
 }
 
@@ -81,8 +117,8 @@ export default function AnalysisScreen() {
       if (match.status !== "finished" && match.status !== "postponed" && match.status !== "suspended" && match.status !== "bye") {
         const home = standings.find((item) => item.team === match.homeTeam);
         const away = standings.find((item) => item.team === match.awayTeam);
-        if (home && away && home.played >= 2 && away.played >= 2 && !byId.has(match.id)) {
-          const record = { id: match.id, homeTeam: match.homeTeam, awayTeam: match.awayTeam, homeProbability: predict(home, away), createdAt: new Date().toISOString() };
+        if (home && away && home.played >= 2 && away.played >= 2 && predict(home, away, matches) !== null && !byId.has(match.id)) {
+          const record = { id: match.id, homeTeam: match.homeTeam, awayTeam: match.awayTeam, homeProbability: predict(home, away, matches) ?? 50, createdAt: new Date().toISOString() };
           next.push(record);
           byId.set(match.id, record);
           added = true;
