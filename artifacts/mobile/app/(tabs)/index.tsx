@@ -4,6 +4,7 @@ import {
   getGetCompetitionQueryKey,
   useGetCompetition,
   type Match,
+  type Standing,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import React, { useMemo, useState } from "react";
@@ -36,11 +37,68 @@ function formatMatchDate(value: string | null): string {
   });
 }
 
-function MatchCard({ match }: { match: Match }) {
+type MatchPrediction = {
+  home: number;
+  away: number;
+  confidence: "baja" | "media" | "alta";
+  sample: number;
+};
+
+function teamStrength(standing: Standing): number | null {
+  if (standing.played < 2) return null;
+  const totalSets = standing.setsFor + standing.setsAgainst;
+  const totalPoints = standing.pointsFor + standing.pointsAgainst;
+  const pointsPerMatch = Math.max(0, Math.min(1, standing.points / (standing.played * 3)));
+  const winRate = Math.max(0, Math.min(1, (standing.wins3 + standing.wins2) / standing.played));
+  const setRate = totalSets > 0 ? standing.setsFor / totalSets : 0.5;
+  const pointRate = totalPoints > 0 ? standing.pointsFor / totalPoints : 0.5;
+
+  return pointsPerMatch * 0.45 + winRate * 0.2 + setRate * 0.2 + pointRate * 0.15;
+}
+
+function predictMatch(
+  match: Match,
+  standings: Standing[],
+): MatchPrediction | null {
+  if (match.status === "finished" || match.status === "postponed" ||
+      match.status === "suspended" || match.status === "bye") return null;
+
+  const home = standings.find((item) => item.team === match.homeTeam);
+  const away = standings.find((item) => item.team === match.awayTeam);
+  if (!home || !away) return null;
+
+  const homeStrength = teamStrength(home);
+  const awayStrength = teamStrength(away);
+  if (homeStrength === null || awayStrength === null) return null;
+
+  const sample = Math.min(home.played, away.played);
+  const rawHomeProbability = 1 / (1 + Math.exp(-(homeStrength - awayStrength) * 7));
+  // Reduce extreme predictions when the teams have played only a few matches.
+  const reliability = Math.min(1, Math.sqrt(sample / 8));
+  const homeProbability = 0.5 + (rawHomeProbability - 0.5) * reliability;
+  const homePercent = Math.round(homeProbability * 100);
+  const confidence = sample >= 7 ? "alta" : sample >= 4 ? "media" : "baja";
+
+  return {
+    home: homePercent,
+    away: 100 - homePercent,
+    confidence,
+    sample,
+  };
+}
+
+function MatchCard({
+  match,
+  standings,
+}: {
+  match: Match;
+  standings: Standing[];
+}) {
   const colors = useColors();
   const isCritical =
     match.status === "postponed" || match.status === "suspended";
   const score = match.score?.split("(")[0]?.trim();
+  const prediction = predictMatch(match, standings);
 
   return (
     <View
@@ -98,6 +156,16 @@ function MatchCard({ match }: { match: Match }) {
           >
             {match.homeTeam}
           </Text>
+          {prediction ? (
+            <View style={styles.predictionValue}>
+              <Text style={[styles.predictionPercent, { color: colors.accent }]}>
+                {prediction.home}%
+              </Text>
+              <Text style={[styles.predictionLabel, { color: colors.mutedForeground }]}>
+                prob. victoria
+              </Text>
+            </View>
+          ) : null}
         </View>
         <View style={styles.scoreBlock}>
           <Text style={[styles.scoreText, { color: colors.primary }]}>
@@ -120,9 +188,29 @@ function MatchCard({ match }: { match: Match }) {
           >
             {match.awayTeam}
           </Text>
+          {prediction ? (
+            <View style={styles.predictionValue}>
+              <Text style={[styles.predictionPercent, { color: colors.accent }]}>
+                {prediction.away}%
+              </Text>
+              <Text style={[styles.predictionLabel, { color: colors.mutedForeground }]}>
+                prob. victoria
+              </Text>
+            </View>
+          ) : null}
         </View>
       </View>
 
+      {prediction ? (
+        <Text style={[styles.predictionInfo, { color: colors.mutedForeground }]}>
+          Pronóstico orientativo · confianza {prediction.confidence} · basado en {prediction.sample} partidos como mínimo
+        </Text>
+      ) : match.status !== "finished" && match.status !== "postponed" &&
+          match.status !== "suspended" && match.status !== "bye" ? (
+        <Text style={[styles.predictionInfo, { color: colors.mutedForeground }]}>
+          Pronóstico no disponible: faltan estadísticas suficientes de uno o ambos equipos.
+        </Text>
+      ) : null}
       {match.changeNotice ? (
         <View
           style={[styles.changeNotice, { backgroundColor: colors.secondary }]}
@@ -524,7 +612,7 @@ export default function MatchesScreen() {
       <FlatList
         data={matches}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <MatchCard match={item} />}
+        renderItem={({ item }) => <MatchCard match={item} standings={group?.standings ?? []} />}
         ListHeaderComponent={header}
         ListEmptyComponent={emptyContent}
         ListFooterComponent={
@@ -781,6 +869,26 @@ const styles = StyleSheet.create({
     fontSize: 8,
     marginTop: 3,
     maxWidth: 68,
+  },
+  predictionValue: {
+    alignItems: "center",
+    marginTop: 1,
+    gap: 1,
+  },
+  predictionPercent: {
+    fontSize: 17,
+    lineHeight: 20,
+    fontWeight: "800",
+  },
+  predictionLabel: {
+    fontSize: 8,
+    fontWeight: "600",
+  },
+  predictionInfo: {
+    fontSize: 9,
+    lineHeight: 14,
+    textAlign: "center",
+    marginTop: 11,
   },
   changeNotice: {
     flexDirection: "row",
