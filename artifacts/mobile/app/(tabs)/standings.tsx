@@ -52,7 +52,7 @@ function getVenueRecord(team: string, matches: Match[], venue: "home" | "away"):
     const isHome = match.homeTeam === team;
     const isAway = match.awayTeam === team;
     if (venue === "home" ? !isHome : !isAway) continue;
-    const score = match.score?.match(/^\\s*(\\d+)\\s*[-–:]\\s*(\\d+)/);
+    const score = match.score?.match(/^\s*(\d+)\s*[-–:]\s*(\d+)/);
     if (!score) continue;
     const teamSets = Number(isHome ? score[1] : score[2]);
     const opponentSets = Number(isHome ? score[2] : score[1]);
