@@ -117,24 +117,26 @@ function StandingItem({
           Sets {standing.setsFor}–{standing.setsAgainst}
         </Text>
       </View>
-      <View style={styles.movementBlock}>
+      <View style={styles.sideIndicators}>
         {movement !== null ? (
-          <>
+          <View style={[styles.movementPill, { backgroundColor: movement > 0 ? "#16A34A18" : movement < 0 ? "#DC262618" : colors.secondary }]}>
             <Feather
               name={movement > 0 ? "trending-up" : movement < 0 ? "trending-down" : "minus"}
-              size={13}
+              size={12}
               color={movement > 0 ? "#16A34A" : movement < 0 ? "#DC2626" : colors.mutedForeground}
             />
             <Text style={[styles.movementText, { color: movement > 0 ? "#16A34A" : movement < 0 ? "#DC2626" : colors.mutedForeground }]}>
-              {movement > 0 ? `+${movement}` : movement < 0 ? `${movement}` : "—"}
+              {movement > 0 ? `+${movement}` : movement < 0 ? `${movement}` : "0"}
             </Text>
-          </>
+          </View>
         ) : null}
-        <View style={styles.formRow}>
-          {form.map((result, index) => (
-            <View key={`${standing.team}-form-${index}`} style={[styles.formDot, { backgroundColor: result === "W" ? "#16A34A" : "#DC2626" }]} />
-          ))}
-        </View>
+        {form.length > 0 ? (
+          <View style={styles.formRow}>
+            {form.map((result, index) => (
+              <View key={`${standing.team}-form-${index}`} style={[styles.formDot, { backgroundColor: result === "W" ? "#16A34A" : "#DC2626" }]} />
+            ))}
+          </View>
+        ) : null}
       </View>
       <View style={styles.pointsBlock}>
         <Text style={[styles.pointsValue, { color: colors.primary }]}>
@@ -448,12 +450,23 @@ export default function StandingsScreen() {
                   return selected ? (
                     <>
                       <View style={styles.profileStats}>
-                        <View><Text style={[styles.evolutionStatLabel, { color: colors.mutedForeground }]}>PARTIDOS</Text><Text style={[styles.evolutionStatValue, { color: colors.foreground }]}>{selected.played}</Text></View>
-                        <View><Text style={[styles.evolutionStatLabel, { color: colors.mutedForeground }]}>VICTORIAS</Text><Text style={[styles.evolutionStatValue, { color: colors.foreground }]}>{selected.wins3 + selected.wins2}</Text></View>
-                        <View><Text style={[styles.evolutionStatLabel, { color: colors.mutedForeground }]}>DERROTAS</Text><Text style={[styles.evolutionStatValue, { color: colors.foreground }]}>{selected.losses1 + selected.losses0}</Text></View>
-                        <View><Text style={[styles.evolutionStatLabel, { color: colors.mutedForeground }]}>PUNTOS</Text><Text style={[styles.evolutionStatValue, { color: colors.foreground }]}>{selected.points}</Text></View>
+                        {[
+                          { label: "PARTIDOS", value: selected.played, icon: "calendar" as const },
+                          { label: "VICTORIAS", value: selected.wins3 + selected.wins2, icon: "trending-up" as const },
+                          { label: "DERROTAS", value: selected.losses1 + selected.losses0, icon: "trending-down" as const },
+                          { label: "PUNTOS", value: selected.points, icon: "award" as const },
+                        ].map((stat) => (
+                          <View key={stat.label} style={[styles.profileStatTile, { backgroundColor: colors.secondary }]}>
+                            <Feather name={stat.icon} size={13} color={colors.primary} />
+                            <Text style={[styles.profileStatValue, { color: colors.foreground }]}>{stat.value}</Text>
+                            <Text style={[styles.profileStatLabel, { color: colors.mutedForeground }]}>{stat.label}</Text>
+                          </View>
+                        ))}
                       </View>
-                      <Text style={[styles.evolutionSubtitle, { color: colors.mutedForeground }]}>Últimos partidos</Text>
+                      <View style={styles.profileFormHeader}>
+                        <Text style={[styles.profileFormTitle, { color: colors.foreground }]}>RACHA RECIENTE</Text>
+                        <Text style={[styles.evolutionSubtitle, { color: colors.mutedForeground }]}>Últimos 5 partidos</Text>
+                      </View>
                       <View style={styles.profileFormRow}>
                         {getTeamForm(favoriteTeam).length ? getTeamForm(favoriteTeam).map((result, index) => (
                           <View key={`profile-form-${index}`} style={[styles.profileFormItem, { backgroundColor: result === "W" ? "#16A34A" : "#DC2626" }]}>
@@ -700,14 +713,20 @@ const styles = StyleSheet.create({
     fontSize: 10,
     marginTop: 2,
   },
-  movementBlock: { minWidth: 26, alignItems: "center", justifyContent: "center", gap: 2 },
+  sideIndicators: { minWidth: 34, alignItems: "center", justifyContent: "center", gap: 5 },
+  movementPill: { minWidth: 34, height: 23, borderRadius: 8, paddingHorizontal: 5, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 2 },
   movementText: { fontSize: 9, fontWeight: "800" },
-  formRow: { flexDirection: "row", gap: 2, marginTop: 2 },
-  formDot: { width: 5, height: 5, borderRadius: 3 },
-  teamProfileCard: { borderWidth: 1, borderRadius: 16, padding: 14, marginTop: 16, gap: 10 },
-  profileStats: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
-  profileFormRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  profileFormItem: { width: 25, height: 25, borderRadius: 7, alignItems: "center", justifyContent: "center" },
+  formRow: { flexDirection: "row", gap: 3, marginTop: 1 },
+  formDot: { width: 6, height: 6, borderRadius: 3 },
+  teamProfileCard: { borderWidth: 1, borderRadius: 18, padding: 16, marginTop: 16, gap: 13 },
+  profileStats: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  profileStatTile: { flexGrow: 1, flexBasis: "21%", minWidth: 62, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 8, alignItems: "center", gap: 4 },
+  profileStatValue: { fontSize: 17, fontWeight: "800" },
+  profileStatLabel: { fontSize: 8, fontWeight: "800", letterSpacing: 0.4 },
+  profileFormHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 2 },
+  profileFormTitle: { fontSize: 10, fontWeight: "800", letterSpacing: 0.7 },
+  profileFormRow: { flexDirection: "row", alignItems: "center", gap: 7 },
+  profileFormItem: { width: 29, height: 29, borderRadius: 9, alignItems: "center", justifyContent: "center" },
   profileFormText: { color: "#FFFFFF", fontSize: 11, fontWeight: "800" },
   pointsBlock: {
     minWidth: 35,
