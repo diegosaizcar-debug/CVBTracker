@@ -1,6 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useGetCompetition, type Standing } from "@workspace/api-client-react";
+import { useGetCompetition, type Match, type Standing } from "@workspace/api-client-react";
 import React, { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -20,7 +20,7 @@ function parseSets(score: string | null): [number, number] | null {
 
 type RateSample = { rate: number; count: number };
 
-function recentRate(team: string, matches: import("@workspace/api-client-react").Match[]): RateSample | null {
+function recentRate(team: string, matches: Match[]): RateSample | null {
   const values = matches.filter((match) => match.status === "finished" && (match.homeTeam === team || match.awayTeam === team))
     .map((match) => {
       const sets = parseSets(match.score);
@@ -31,7 +31,7 @@ function recentRate(team: string, matches: import("@workspace/api-client-react")
   return values.length ? { rate: values.filter((item) => item.won).length / values.length, count: values.length } : null;
 }
 
-function venueRate(team: string, matches: import("@workspace/api-client-react").Match[], venue: "home" | "away"): RateSample | null {
+function venueRate(team: string, matches: Match[], venue: "home" | "away"): RateSample | null {
   const values = matches.filter((match) => match.status === "finished" && (venue === "home" ? match.homeTeam === team : match.awayTeam === team))
     .map((match) => {
       const sets = parseSets(match.score);
@@ -41,7 +41,7 @@ function venueRate(team: string, matches: import("@workspace/api-client-react").
   return values.length ? { rate: values.filter(Boolean).length / values.length, count: values.length } : null;
 }
 
-function strength(team: Standing, matches: import("@workspace/api-client-react").Match[], venue: "home" | "away") {
+function strength(team: Standing, matches: Match[], venue: "home" | "away") {
   if (team.played < 2) return null;
   const totalSets = team.setsFor + team.setsAgainst;
   const totalPoints = team.pointsFor + team.pointsAgainst;
@@ -58,7 +58,7 @@ function strength(team: Standing, matches: import("@workspace/api-client-react")
   return { value: total / weight, recentCount: recent?.count ?? 0, venueCount: atVenue?.count ?? 0 };
 }
 
-function predict(home: Standing, away: Standing, matches: import("@workspace/api-client-react").Match[]): number | null {
+function predict(home: Standing, away: Standing, matches: Match[]): number | null {
   const homeStrength = strength(home, matches, "home");
   const awayStrength = strength(away, matches, "away");
   if (!homeStrength || !awayStrength) return null;
