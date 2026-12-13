@@ -4,6 +4,7 @@ import {
   getGetCompetitionQueryKey,
   useGetCompetition,
   type Match,
+  type Standing,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import React, { useMemo, useState } from "react";
@@ -36,11 +37,145 @@ function formatMatchDate(value: string | null): string {
   });
 }
 
-function MatchCard({ match }: { match: Match }) {
+type MatchPrediction = {
+  home: number;
+  away: number;
+  confidence: "baja" | "media" | "alta";
+  sample: number;
+};
+
+type TeamFormSample = { rate: number; count: number };
+
+function getRecentForm(team: string, matches: Match[]): TeamFormSample | null {
+  const results = matches
+    .filter((match) => match.status === "finished" &&
+      (match.homeTeam === team || match.awayTeam === team))
+    .map((match) => {
+      const score = match.score?.match(/^\s*(\d+)\s*[-–:]\s*(\d+)/);
+      if (!score) return null;
+      const homeSets = Number(score[1]);
+      const awaySets = Number(score[2]);
+      if (homeSets === awaySets) return null;
+      const won = match.homeTeam === team ? homeSets > awaySets : awaySets > homeSets;
+      return { date: match.date ? new Date(match.date).getTime() : 0, won };
+    })
+    .filter((item): item is { date: number; won: boolean } => item !== null)
+    .sort((a, b) => b.date - a.date)
+    .slice(0, 5);
+  return results.length
+    ? { rate: results.filter((item) => item.won).length / results.length, count: results.length }
+    : null;
+}
+
+function getVenueForm(
+  team: string,
+  matches: Match[],
+  venue: "home" | "away",
+): TeamFormSample | null {
+  const results = matches
+    .filter((match) => match.status === "finished" &&
+      (venue === "home" ? match.homeTeam === team : match.awayTeam === team))
+    .map((match) => {
+      const score = match.score?.match(/^\s*(\d+)\s*[-–:]\s*(\d+)/);
+      if (!score) return null;
+      const homeSets = Number(score[1]);
+      const awaySets = Number(score[2]);
+      if (homeSets === awaySets) return null;
+      return venue === "home" ? homeSets > awaySets : awaySets > homeSets;
+    })
+    .filter((won): won is boolean => won !== null);
+  return results.length
+    ? { rate: results.filter(Boolean).length / results.length, count: results.length }
+    : null;
+}
+
+function teamStrength(
+  standing: Standing,
+  matches: Match[],
+  venue: "home" | "away",
+): { strength: number; recentCount: number; venueCount: number } | null {
+  if (standing.played < 2) return null;
+  const totalSets = standing.setsFor + standing.setsAgainst;
+  const totalPoints = standing.pointsFor + standing.pointsAgainst;
+  const pointsPerMatch = Math.max(0, Math.min(1, standing.points / (standing.played * 3)));
+  const winRate = Math.max(0, Math.min(1, (standing.wins3 + standing.wins2) / standing.played));
+  const setRate = totalSets > 0 ? standing.setsFor / totalSets : 0.5;
+  const pointRate = totalPoints > 0 ? standing.pointsFor / totalPoints : 0.5;
+  const baseStrength = pointsPerMatch * 0.45 + winRate * 0.2 + setRate * 0.2 + pointRate * 0.15;
+  const recent = getRecentForm(standing.team, matches);
+  const venueForm = getVenueForm(standing.team, matches, venue);
+  let weightedStrength = baseStrength * 0.8;
+  let totalWeight = 0.8;
+  if (recent) {
+    weightedStrength += recent.rate * 0.12;
+    totalWeight += 0.12;
+  }
+  if (venueForm) {
+    weightedStrength += venueForm.rate * 0.08;
+    totalWeight += 0.08;
+  }
+  return {
+    strength: weightedStrength / totalWeight,
+    recentCount: recent?.count ?? 0,
+    venueCount: venueForm?.count ?? 0,
+  };
+}
+
+function predictMatch(
+  match: Match,
+  standings: Standing[],
+  matches: Match[],
+): MatchPrediction | null {
+  if (match.status === "finished" || match.status === "postponed" ||
+      match.status === "suspended" || match.status === "bye") return null;
+  const home = standings.find((item) => item.team === match.homeTeam);
+  const away = standings.find((item) => item.team === match.awayTeam);
+  if (!home || !away) return null;
+  const homeProfile = teamStrength(home, matches, "home");
+  const awayProfile = teamStrength(away, matches, "away");
+  if (!homeProfile || !awayProfile) return null;
+  const sample = Math.min(home.played, away.played);
+  const rawHomeProbability = 1 / (1 + Math.exp(-((homeProfile.strength + 0.025) - awayProfile.strength) * 7));
+  const reliability = Math.min(1, Math.sqrt(sample / 8));
+  const homeProbability = 0.5 + (rawHomeProbability - 0.5) * reliability;
+  const homePercent = Math.round(homeProbability * 100);
+  const confidence = sample >= 7 && homeProfile.recentCount >= 3 && awayProfile.recentCount >= 3 &&
+    homeProfile.venueCount >= 2 && awayProfile.venueCount >= 2
+      ? "alta"
+      : sample >= 4 ? "media" : "baja";
+  return { home: homePercent, away: 100 - homePercent, confidence, sample };
+}
+
+function MatchCard({
+  match,
+  standings,
+  matches,
+}: {
+  match: Match;
+  standings: Standing[];
+  matches: Match[];
+}) {
   const colors = useColors();
   const isCritical =
     match.status === "postponed" || match.status === "suspended";
   const score = match.score?.split("(")[0]?.trim();
+  const prediction = predictMatch(match, standings, matches);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const headToHead = matches.filter((item) => item.status === "finished" && ((item.homeTeam === match.homeTeam && item.awayTeam === match.awayTeam) || (item.homeTeam === match.awayTeam && item.awayTeam === match.homeTeam))).map((item) => ({ match: item, sets: item.score?.match(/^\s*(\d+)\s*[-–:]\s*(\d+)/) })).filter((item) => item.sets).slice(-5);
+  const headToHeadTotals = headToHead.reduce((totals, item) => {
+    const homeSets = Number(item.sets?.[1] ?? 0);
+    const awaySets = Number(item.sets?.[2] ?? 0);
+    const homeIsCurrentHome = item.match.homeTeam === match.homeTeam;
+    const currentHomeSets = homeIsCurrentHome ? homeSets : awaySets;
+    const currentAwaySets = homeIsCurrentHome ? awaySets : homeSets;
+    totals.homeSets += currentHomeSets;
+    totals.awaySets += currentAwaySets;
+    if (currentHomeSets > currentAwaySets) totals.homeWins += 1;
+    else if (currentAwaySets > currentHomeSets) totals.awayWins += 1;
+    return totals;
+  }, { homeWins: 0, awayWins: 0, homeSets: 0, awaySets: 0 });
+  const homeStanding = standings.find((item) => item.team === match.homeTeam);
+  const awayStanding = standings.find((item) => item.team === match.awayTeam);
 
   return (
     <View
@@ -98,6 +233,16 @@ function MatchCard({ match }: { match: Match }) {
           >
             {match.homeTeam}
           </Text>
+          {prediction ? (
+            <View style={styles.predictionValue}>
+              <Text style={[styles.predictionPercent, { color: colors.accent }]}>
+                {prediction.home}%
+              </Text>
+              <Text style={[styles.predictionLabel, { color: colors.mutedForeground }]}>
+                prob. victoria
+              </Text>
+            </View>
+          ) : null}
         </View>
         <View style={styles.scoreBlock}>
           <Text style={[styles.scoreText, { color: colors.primary }]}>
@@ -120,9 +265,29 @@ function MatchCard({ match }: { match: Match }) {
           >
             {match.awayTeam}
           </Text>
+          {prediction ? (
+            <View style={styles.predictionValue}>
+              <Text style={[styles.predictionPercent, { color: colors.accent }]}>
+                {prediction.away}%
+              </Text>
+              <Text style={[styles.predictionLabel, { color: colors.mutedForeground }]}>
+                prob. victoria
+              </Text>
+            </View>
+          ) : null}
         </View>
       </View>
 
+      {prediction ? (
+        <Text style={[styles.predictionInfo, { color: colors.mutedForeground }]}>
+          Estimación orientativa · confianza {prediction.confidence} · {prediction.sample} PJ mínimo · racha reciente y rendimiento por sede
+        </Text>
+      ) : match.status !== "finished" && match.status !== "postponed" &&
+          match.status !== "suspended" && match.status !== "bye" ? (
+        <Text style={[styles.predictionInfo, { color: colors.mutedForeground }]}>
+          Pronóstico no disponible: faltan estadísticas suficientes de uno o ambos equipos.
+        </Text>
+      ) : null}
       {match.changeNotice ? (
         <View
           style={[styles.changeNotice, { backgroundColor: colors.secondary }]}
@@ -142,6 +307,23 @@ function MatchCard({ match }: { match: Match }) {
           >
             {match.venue}
           </Text>
+        </View>
+      ) : null}
+
+      <Pressable accessibilityRole="button" onPress={() => setDetailsOpen((value) => !value)} style={{ marginTop: 12, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 6 }}>
+        <Text style={{ color: colors.primary, fontSize: 11, fontWeight: "800" }}>{detailsOpen ? "Cerrar ficha" : "Ver ficha y enfrentamientos"}</Text>
+        <Feather name={detailsOpen ? "chevron-up" : "chevron-down"} size={14} color={colors.primary} />
+      </Pressable>
+      {detailsOpen ? (
+        <View style={{ marginTop: 10, gap: 8 }}>
+          <Text style={{ color: colors.foreground, fontSize: 12, fontWeight: "800" }}>FICHA DEL PARTIDO</Text>
+          <Text style={{ color: colors.mutedForeground, fontSize: 11 }}>Jornada {match.round ?? "—"} · {formatMatchDate(match.date)} {match.time ?? ""}</Text>
+          {homeStanding && awayStanding ? <Text style={{ color: colors.mutedForeground, fontSize: 11 }}>Clasificación actual: {match.homeTeam} #{homeStanding.position} · {homeStanding.points} pts | {match.awayTeam} #{awayStanding.position} · {awayStanding.points} pts</Text> : null}
+          {match.venue ? <Text style={{ color: colors.mutedForeground, fontSize: 11 }}>Pabellón: {match.venue}</Text> : null}
+          {prediction ? <Text style={{ color: colors.mutedForeground, fontSize: 11 }}>Estimación actual: {match.homeTeam} {prediction.home}% · {match.awayTeam} {prediction.away}% · confianza {prediction.confidence}.</Text> : <Text style={{ color: colors.mutedForeground, fontSize: 11 }}>No hay datos suficientes para estimar este partido.</Text>}
+          <Text style={{ color: colors.foreground, fontSize: 11, fontWeight: "800", marginTop: 3 }}>ENFRENTAMIENTOS DE ESTA TEMPORADA</Text>
+          {headToHead.length ? <Text style={{ color: colors.mutedForeground, fontSize: 11 }}>{match.homeTeam}: {headToHeadTotals.homeWins} victorias · {match.awayTeam}: {headToHeadTotals.awayWins} · Sets {headToHeadTotals.homeSets}–{headToHeadTotals.awaySets}</Text> : null}
+          {headToHead.length ? headToHead.map(({ match: previous, sets }) => <Text key={previous.id} style={{ color: colors.mutedForeground, fontSize: 11 }}>{previous.homeTeam} {sets?.[1]}–{sets?.[2]} {previous.awayTeam} · {formatMatchDate(previous.date)}</Text>) : <Text style={{ color: colors.mutedForeground, fontSize: 11 }}>Todavía no hay enfrentamientos directos finalizados esta temporada.</Text>}
         </View>
       ) : null}
     </View>
@@ -524,7 +706,7 @@ export default function MatchesScreen() {
       <FlatList
         data={matches}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <MatchCard match={item} />}
+        renderItem={({ item }) => <MatchCard match={item} standings={group?.standings ?? []} matches={group?.matches ?? []} />}
         ListHeaderComponent={header}
         ListEmptyComponent={emptyContent}
         ListFooterComponent={
@@ -781,6 +963,26 @@ const styles = StyleSheet.create({
     fontSize: 8,
     marginTop: 3,
     maxWidth: 68,
+  },
+  predictionValue: {
+    alignItems: "center",
+    marginTop: 1,
+    gap: 1,
+  },
+  predictionPercent: {
+    fontSize: 17,
+    lineHeight: 20,
+    fontWeight: "800",
+  },
+  predictionLabel: {
+    fontSize: 8,
+    fontWeight: "600",
+  },
+  predictionInfo: {
+    fontSize: 9,
+    lineHeight: 14,
+    textAlign: "center",
+    marginTop: 11,
   },
   changeNotice: {
     flexDirection: "row",

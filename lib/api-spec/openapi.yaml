@@ -26,6 +26,32 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /competition/evolution:
+    get:
+      operationId: getCompetitionEvolution
+      tags: [competition]
+      summary: Get current-season team performance history
+      description: Returns standings snapshots for the active season only.
+      parameters:
+        - name: groupId
+          in: query
+          required: false
+          description: Limit the response to one FVBCV group ID.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Current-season standings snapshots
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompetitionEvolutionResponse"
+        "503":
+          description: Database persistence is not configured.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /competition:
     get:
       operationId: getCompetition
@@ -69,6 +95,56 @@ components:
           type: string
       required:
         - error
+    CompetitionEvolutionResponse:
+      type: object
+      properties:
+        competition:
+          type: [string, "null"]
+        seasonKey:
+          type: [string, "null"]
+        updatedAt:
+          type: [string, "null"]
+          format: date-time
+        groups:
+          type: array
+          items:
+            $ref: "#/components/schemas/CompetitionEvolutionGroup"
+      required:
+        - competition
+        - seasonKey
+        - updatedAt
+        - groups
+    CompetitionEvolutionGroup:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        snapshots:
+          type: array
+          items:
+            $ref: "#/components/schemas/StandingsSnapshot"
+      required:
+        - id
+        - name
+        - snapshots
+    StandingsSnapshot:
+      type: object
+      properties:
+        id:
+          type: integer
+        capturedAt:
+          type: string
+          format: date-time
+        standings:
+          type: array
+          items:
+            $ref: "#/components/schemas/Standing"
+      required:
+        - id
+        - capturedAt
+        - standings
     CompetitionResponse:
       type: object
       properties:

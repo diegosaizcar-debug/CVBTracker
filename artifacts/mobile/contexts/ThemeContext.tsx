@@ -24,7 +24,7 @@ const ThemePreferenceContext = createContext<ThemePreferenceValue | null>(null);
 export function ThemePreferenceProvider({
   children,
 }: React.PropsWithChildren) {
-  const [paletteId, setPaletteId] = useState<PaletteId>("cancha");
+  const [paletteId, setPaletteId] = useState<PaletteId>("light");
   const [isReady, setIsReady] = useState(false);
   const [storageError, setStorageError] = useState<string | null>(null);
 
