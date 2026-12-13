@@ -162,6 +162,18 @@ function MatchCard({
   const prediction = predictMatch(match, standings, matches);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const headToHead = matches.filter((item) => item.status === "finished" && ((item.homeTeam === match.homeTeam && item.awayTeam === match.awayTeam) || (item.homeTeam === match.awayTeam && item.awayTeam === match.homeTeam))).map((item) => ({ match: item, sets: item.score?.match(/^\s*(\d+)\s*[-–:]\s*(\d+)/) })).filter((item) => item.sets).slice(-5);
+  const headToHeadTotals = headToHead.reduce((totals, item) => {
+    const homeSets = Number(item.sets?.[1] ?? 0);
+    const awaySets = Number(item.sets?.[2] ?? 0);
+    const homeIsCurrentHome = item.match.homeTeam === match.homeTeam;
+    const currentHomeSets = homeIsCurrentHome ? homeSets : awaySets;
+    const currentAwaySets = homeIsCurrentHome ? awaySets : homeSets;
+    totals.homeSets += currentHomeSets;
+    totals.awaySets += currentAwaySets;
+    if (currentHomeSets > currentAwaySets) totals.homeWins += 1;
+    else if (currentAwaySets > currentHomeSets) totals.awayWins += 1;
+    return totals;
+  }, { homeWins: 0, awayWins: 0, homeSets: 0, awaySets: 0 });
 
   return (
     <View
@@ -307,6 +319,7 @@ function MatchCard({
           {match.venue ? <Text style={{ color: colors.mutedForeground, fontSize: 11 }}>Pabellón: {match.venue}</Text> : null}
           {prediction ? <Text style={{ color: colors.mutedForeground, fontSize: 11 }}>Estimación actual: {match.homeTeam} {prediction.home}% · {match.awayTeam} {prediction.away}% · confianza {prediction.confidence}.</Text> : <Text style={{ color: colors.mutedForeground, fontSize: 11 }}>No hay datos suficientes para estimar este partido.</Text>}
           <Text style={{ color: colors.foreground, fontSize: 11, fontWeight: "800", marginTop: 3 }}>ENFRENTAMIENTOS DE ESTA TEMPORADA</Text>
+          {headToHead.length ? <Text style={{ color: colors.mutedForeground, fontSize: 11 }}>{match.homeTeam}: {headToHeadTotals.homeWins} victorias · {match.awayTeam}: {headToHeadTotals.awayWins} · Sets {headToHeadTotals.homeSets}–{headToHeadTotals.awaySets}</Text> : null}
           {headToHead.length ? headToHead.map(({ match: previous, sets }) => <Text key={previous.id} style={{ color: colors.mutedForeground, fontSize: 11 }}>{previous.homeTeam} {sets?.[1]}–{sets?.[2]} {previous.awayTeam} · {formatMatchDate(previous.date)}</Text>) : <Text style={{ color: colors.mutedForeground, fontSize: 11 }}>Todavía no hay enfrentamientos directos finalizados esta temporada.</Text>}
         </View>
       ) : null}
