@@ -47,7 +47,7 @@ export default function SettingsScreen() {
           const next = {
             matches: competition.groups.flatMap((group) => group.matches.map((m) => ({
               id: m.id, group: group.name, homeTeam: m.homeTeam, awayTeam: m.awayTeam,
-              status: m.status, score: m.score, date: m.date, time: m.time,
+              status: m.status, score: m.score, date: m.date, time: m.time, changeNotice: m.changeNotice,
             }))),
             standings: competition.groups.flatMap((group) => group.standings.map((row) => ({
               group: group.name, team: row.team, position: row.position,
@@ -63,7 +63,7 @@ export default function SettingsScreen() {
               if (!oldMatch) continue;
               if (m.status === "finished" && (oldMatch.status !== "finished" || oldMatch.score !== m.score)) {
                 created.push({ id: "result:" + m.id + ":" + (m.score || "final"), kind: "result", title: "Nuevo resultado", message: m.homeTeam + " " + (m.score || "") + " " + m.awayTeam + " · " + m.group, createdAt: competition.updatedAt });
-              } else if (oldMatch.date !== m.date || oldMatch.time !== m.time || oldMatch.status !== m.status) {
+              } else if (oldMatch.date !== m.date || oldMatch.time !== m.time || oldMatch.status !== m.status || oldMatch.changeNotice !== m.changeNotice) {
                 created.push({ id: "schedule:" + m.id + ":" + [m.date, m.time, m.status].join(":"), kind: "schedule", title: m.status === "postponed" ? "Partido aplazado" : "Cambio en un partido", message: m.homeTeam + " – " + m.awayTeam + (m.date ? " · " + m.date : "") + (m.time ? " · " + m.time : "") + " · " + m.group, createdAt: competition.updatedAt });
               }
             }
