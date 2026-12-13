@@ -160,6 +160,8 @@ function MatchCard({
     match.status === "postponed" || match.status === "suspended";
   const score = match.score?.split("(")[0]?.trim();
   const prediction = predictMatch(match, standings, matches);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const headToHead = matches.filter((item) => item.status === "finished" && ((item.homeTeam === match.homeTeam && item.awayTeam === match.awayTeam) || (item.homeTeam === match.awayTeam && item.awayTeam === match.homeTeam))).map((item) => ({ match: item, sets: item.score?.match(/^\\s*(\\d+)\\s*[-–:]\\s*(\\d+)/) })).filter((item) => item.sets).slice(-5);
 
   return (
     <View
@@ -291,6 +293,21 @@ function MatchCard({
           >
             {match.venue}
           </Text>
+        </View>
+      ) : null}
+
+      <Pressable accessibilityRole="button" onPress={() => setDetailsOpen((value) => !value)} style={{ marginTop: 12, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 6 }}>
+        <Text style={{ color: colors.primary, fontSize: 11, fontWeight: "800" }}>{detailsOpen ? "Cerrar ficha" : "Ver ficha y enfrentamientos"}</Text>
+        <Feather name={detailsOpen ? "chevron-up" : "chevron-down"} size={14} color={colors.primary} />
+      </Pressable>
+      {detailsOpen ? (
+        <View style={{ marginTop: 10, gap: 8 }}>
+          <Text style={{ color: colors.foreground, fontSize: 12, fontWeight: "800" }}>FICHA DEL PARTIDO</Text>
+          <Text style={{ color: colors.mutedForeground, fontSize: 11 }}>Jornada {match.round ?? "—"} · {formatMatchDate(match.date)} {match.time ?? ""}</Text>
+          {match.venue ? <Text style={{ color: colors.mutedForeground, fontSize: 11 }}>Pabellón: {match.venue}</Text> : null}
+          {prediction ? <Text style={{ color: colors.mutedForeground, fontSize: 11 }}>Estimación actual: {match.homeTeam} {prediction.home}% · {match.awayTeam} {prediction.away}% · confianza {prediction.confidence}.</Text> : <Text style={{ color: colors.mutedForeground, fontSize: 11 }}>No hay datos suficientes para estimar este partido.</Text>}
+          <Text style={{ color: colors.foreground, fontSize: 11, fontWeight: "800", marginTop: 3 }}>ENFRENTAMIENTOS DE ESTA TEMPORADA</Text>
+          {headToHead.length ? headToHead.map(({ match: previous, sets }) => <Text key={previous.id} style={{ color: colors.mutedForeground, fontSize: 11 }}>{previous.homeTeam} {sets?.[0]}–{sets?.[1]} {previous.awayTeam} · {formatMatchDate(previous.date)}</Text>) : <Text style={{ color: colors.mutedForeground, fontSize: 11 }}>Todavía no hay enfrentamientos directos finalizados esta temporada.</Text>}
         </View>
       ) : null}
     </View>
