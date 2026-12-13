@@ -179,6 +179,7 @@ export default function StandingsScreen() {
   const { groupId, favoriteTeam, selectGroup, selectFavoriteTeam } =
     useLeagueSelection();
   const [refreshing, setRefreshing] = useState(false);
+  const [expandedTeam, setExpandedTeam] = useState<string | null>(null);
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const { data, error, isLoading, refetch } = useGetCompetition(
     { refresh: false },
@@ -444,134 +445,135 @@ export default function StandingsScreen() {
 
             <View style={styles.standingsList}>
               {sortedStandings.map((standing) => (
-                <StandingItem
-                  key={`${group.id}-${standing.position}-${standing.team}`}
-                  standing={standing}
-                  isFavorite={favoriteTeam === standing.team}
-                  movement={getMovement(standing.team, standing.position)}
-                  form={getTeamForm(standing.team)}
-                  onPress={() =>
-                    selectFavoriteTeam(
-                      favoriteTeam === standing.team ? null : standing.team,
-                    )
-                  }
-                />
-              ))}
-            </View>
-            {favoriteTeam ? (
-              <View style={[styles.teamProfileCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                <View style={styles.evolutionHeader}>
+                <React.Fragment key={`${group.id}-${standing.position}-${standing.team}`}>
+                  <StandingItem
+                    standing={standing}
+                    isFavorite={favoriteTeam === standing.team}
+                    movement={getMovement(standing.team, standing.position)}
+                    form={getTeamForm(standing.team)}
+                    onPress={() => {
+                      const nextTeam = expandedTeam === standing.team ? null : standing.team;
+                      setExpandedTeam(nextTeam);
+                      selectFavoriteTeam(nextTeam);
+                    }}
+                  />
+                  {expandedTeam === standing.team ? (
+                  <View style={[styles.teamProfileCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                  <View style={styles.evolutionHeader}>
                   <View style={{ flex: 1 }}>
-                    <Text style={[styles.evolutionTitle, { color: colors.foreground }]}>Ficha de {favoriteTeam}</Text>
-                    <Text style={[styles.evolutionSubtitle, { color: colors.mutedForeground }]}>Resumen de la temporada actual</Text>
+                  <Text style={[styles.evolutionTitle, { color: colors.foreground }]}>Ficha de {expandedTeam}</Text>
+                  <Text style={[styles.evolutionSubtitle, { color: colors.mutedForeground }]}>Resumen de la temporada actual</Text>
                   </View>
-                  <TeamLogo name={favoriteTeam} logo={sortedStandings.find((item) => item.team === favoriteTeam)?.logo} size={38} />
-                </View>
-                {(() => {
-                  const selected = sortedStandings.find((item) => item.team === favoriteTeam);
+                  <TeamLogo name={expandedTeam} logo={sortedStandings.find((item) => item.team === expandedTeam)?.logo} size={38} />
+                  </View>
+                  {(() => {
+                  const selected = sortedStandings.find((item) => item.team === expandedTeam);
                   return selected ? (
-                    <>
-                      <View style={styles.profileStats}>
-                        {[
-                          { label: "PARTIDOS", value: selected.played, icon: "calendar" as const },
-                          { label: "VICTORIAS", value: selected.wins3 + selected.wins2, icon: "trending-up" as const },
-                          { label: "DERROTAS", value: selected.losses1 + selected.losses0, icon: "trending-down" as const },
-                          { label: "PUNTOS", value: selected.points, icon: "award" as const },
-                        ].map((stat) => (
-                          <View key={stat.label} style={[styles.profileStatTile, { backgroundColor: colors.secondary }]}>
-                            <Feather name={stat.icon} size={13} color={colors.primary} />
-                            <Text style={[styles.profileStatValue, { color: colors.foreground }]}>{stat.value}</Text>
-                            <Text style={[styles.profileStatLabel, { color: colors.mutedForeground }]}>{stat.label}</Text>
-                          </View>
-                        ))}
-                      </View>
-                      <View style={styles.profileFormHeader}>
-                        <Text style={[styles.profileFormTitle, { color: colors.foreground }]}>RENDIMIENTO POR SEDE</Text>
-                        <Text style={[styles.evolutionSubtitle, { color: colors.mutedForeground }]}>Solo partidos finalizados</Text>
-                      </View>
-                      <View style={styles.venueStatsRow}>
-                        {([
-                          { label: "EN CASA", record: getVenueRecord(favoriteTeam, group?.matches ?? [], "home"), icon: "home" as const },
-                          { label: "FUERA", record: getVenueRecord(favoriteTeam, group?.matches ?? [], "away"), icon: "navigation" as const },
-                        ]).map((item) => (
-                          <View key={item.label} style={[styles.venueStatCard, { backgroundColor: colors.secondary }]}>
-                            <View style={styles.venueStatHeading}>
-                              <Feather name={item.icon} size={13} color={colors.primary} />
-                              <Text style={[styles.profileStatLabel, { color: colors.mutedForeground }]}>{item.label}</Text>
-                            </View>
-                            <Text style={[styles.venueStatValue, { color: colors.foreground }]}>{item.record.wins}V · {item.record.losses}D</Text>
-                            <Text style={[styles.evolutionSubtitle, { color: colors.mutedForeground }]}>{item.record.played} partidos</Text>
-                            {item.record.played > 0 ? (
-                              <Text style={[styles.venueWinRate, { color: colors.primary }]}>{Math.round(item.record.wins / item.record.played * 100)}% victorias</Text>
-                            ) : (
-                              <Text style={[styles.evolutionSubtitle, { color: colors.mutedForeground }]}>Sin datos todavía</Text>
-                            )}
-                          </View>
-                        ))}
-                      </View>
-                      <View style={styles.profileFormHeader}>
-                        <Text style={[styles.profileFormTitle, { color: colors.foreground }]}>RACHA RECIENTE</Text>
-                        <Text style={[styles.evolutionSubtitle, { color: colors.mutedForeground }]}>Últimos 5 partidos</Text>
-                      </View>
-                      <View style={styles.profileFormRow}>
-                        {getTeamForm(favoriteTeam).length ? getTeamForm(favoriteTeam).map((result, index) => (
-                          <View key={`profile-form-${index}`} style={[styles.profileFormItem, { backgroundColor: result === "W" ? "#16A34A" : "#DC2626" }]}>
-                            <Text style={styles.profileFormText}>{result === "W" ? "V" : "D"}</Text>
-                          </View>
-                        )) : <Text style={[styles.evolutionEmpty, { color: colors.mutedForeground }]}>Aún no hay resultados suficientes.</Text>}
-                      </View>
-                    </>
+                  <>
+                  <View style={styles.profileStats}>
+                  {[
+                  { label: "PARTIDOS", value: selected.played, icon: "calendar" as const },
+                  { label: "VICTORIAS", value: selected.wins3 + selected.wins2, icon: "trending-up" as const },
+                  { label: "DERROTAS", value: selected.losses1 + selected.losses0, icon: "trending-down" as const },
+                  { label: "PUNTOS", value: selected.points, icon: "award" as const },
+                  ].map((stat) => (
+                  <View key={stat.label} style={[styles.profileStatTile, { backgroundColor: colors.secondary }]}>
+                  <Feather name={stat.icon} size={13} color={colors.primary} />
+                  <Text style={[styles.profileStatValue, { color: colors.foreground }]}>{stat.value}</Text>
+                  <Text style={[styles.profileStatLabel, { color: colors.mutedForeground }]}>{stat.label}</Text>
+                  </View>
+                  ))}
+                  </View>
+                  <View style={styles.profileFormHeader}>
+                  <Text style={[styles.profileFormTitle, { color: colors.foreground }]}>RENDIMIENTO POR SEDE</Text>
+                  <Text style={[styles.evolutionSubtitle, { color: colors.mutedForeground }]}>Solo partidos finalizados</Text>
+                  </View>
+                  <View style={styles.venueStatsRow}>
+                  {([
+                  { label: "EN CASA", record: getVenueRecord(expandedTeam, group?.matches ?? [], "home"), icon: "home" as const },
+                  { label: "FUERA", record: getVenueRecord(expandedTeam, group?.matches ?? [], "away"), icon: "navigation" as const },
+                  ]).map((item) => (
+                  <View key={item.label} style={[styles.venueStatCard, { backgroundColor: colors.secondary }]}>
+                  <View style={styles.venueStatHeading}>
+                  <Feather name={item.icon} size={13} color={colors.primary} />
+                  <Text style={[styles.profileStatLabel, { color: colors.mutedForeground }]}>{item.label}</Text>
+                  </View>
+                  <Text style={[styles.venueStatValue, { color: colors.foreground }]}>{item.record.wins}V · {item.record.losses}D</Text>
+                  <Text style={[styles.evolutionSubtitle, { color: colors.mutedForeground }]}>{item.record.played} partidos</Text>
+                  {item.record.played > 0 ? (
+                  <Text style={[styles.venueWinRate, { color: colors.primary }]}>{Math.round(item.record.wins / item.record.played * 100)}% victorias</Text>
+                  ) : (
+                  <Text style={[styles.evolutionSubtitle, { color: colors.mutedForeground }]}>Sin datos todavía</Text>
+                  )}
+                  </View>
+                  ))}
+                  </View>
+                  <View style={styles.profileFormHeader}>
+                  <Text style={[styles.profileFormTitle, { color: colors.foreground }]}>RACHA RECIENTE</Text>
+                  <Text style={[styles.evolutionSubtitle, { color: colors.mutedForeground }]}>Últimos 5 partidos</Text>
+                  </View>
+                  <View style={styles.profileFormRow}>
+                  {getTeamForm(expandedTeam).length ? getTeamForm(expandedTeam).map((result, index) => (
+                  <View key={`profile-form-${index}`} style={[styles.profileFormItem, { backgroundColor: result === "W" ? "#16A34A" : "#DC2626" }]}>
+                  <Text style={styles.profileFormText}>{result === "W" ? "V" : "D"}</Text>
+                  </View>
+                  )) : <Text style={[styles.evolutionEmpty, { color: colors.mutedForeground }]}>Aún no hay resultados suficientes.</Text>}
+                  </View>
+                  </>
                   ) : null;
-                })()}
-              </View>
-            ) : null}
-            {favoriteTeam ? (
-              <View style={[styles.evolutionCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                <View style={styles.evolutionHeader}>
+                  })()}
+                  </View>
+                  ) : null}
+                  {expandedTeam === standing.team ? (
+                  <View style={[styles.evolutionCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                  <View style={styles.evolutionHeader}>
                   <View style={{ flex: 1 }}>
-                    <Text style={[styles.evolutionTitle, { color: colors.foreground }]}>Evolución de {favoriteTeam}</Text>
-                    <Text style={[styles.evolutionSubtitle, { color: colors.mutedForeground }]}>Historial de la temporada actual</Text>
+                  <Text style={[styles.evolutionTitle, { color: colors.foreground }]}>Evolución de {expandedTeam}</Text>
+                  <Text style={[styles.evolutionSubtitle, { color: colors.mutedForeground }]}>Historial de la temporada actual</Text>
                   </View>
                   {latestFavoriteStanding ? (
-                    <View style={[styles.evolutionPosition, { backgroundColor: colors.secondary }]}>
-                      <Text style={[styles.evolutionPositionText, { color: colors.primary }]}>#{latestFavoriteStanding.position}</Text>
-                    </View>
+                  <View style={[styles.evolutionPosition, { backgroundColor: colors.secondary }]}>
+                  <Text style={[styles.evolutionPositionText, { color: colors.primary }]}>#{latestFavoriteStanding.position}</Text>
+                  </View>
                   ) : null}
-                </View>
-                {evolutionQuery.isLoading ? (
+                  </View>
+                  {evolutionQuery.isLoading ? (
                   <ActivityIndicator color={colors.accent} />
-                ) : evolutionQuery.isError ? (
+                  ) : evolutionQuery.isError ? (
                   <Text style={[styles.evolutionEmpty, { color: colors.mutedForeground }]}>Historial temporalmente no disponible.</Text>
-                ) : latestFavoriteStanding ? (
+                  ) : latestFavoriteStanding ? (
                   <>
-                    {evolutionLinePoints.length > 1 ? (
-                      <Svg width="100%" height={76} viewBox="0 0 220 76">
-                        <Polyline points={evolutionLinePoints.map((point) => point.x + "," + point.y).join(" ")} fill="none" stroke={colors.accent} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
-                        {evolutionLinePoints.map((point, index) => <Circle key={index} cx={point.x} cy={point.y} r={3.5} fill={colors.accent} />)}
-                      </Svg>
-                    ) : (
-                      <Text style={[styles.evolutionEmpty, { color: colors.mutedForeground }]}>Se ha guardado el primer registro. La evolución aparecerá cuando cambie la clasificación.</Text>
-                    )}
-                    <View style={styles.evolutionStats}>
-                      <View>
-                        <Text style={[styles.evolutionStatLabel, { color: colors.mutedForeground }]}>PUESTO</Text>
-                        <Text style={[styles.evolutionStatValue, { color: colors.foreground }]}>{firstFavoriteStanding?.position ?? latestFavoriteStanding.position} → {latestFavoriteStanding.position}</Text>
-                      </View>
-                      <View>
-                        <Text style={[styles.evolutionStatLabel, { color: colors.mutedForeground }]}>PUNTOS</Text>
-                        <Text style={[styles.evolutionStatValue, { color: colors.foreground }]}>{firstFavoriteStanding?.points ?? latestFavoriteStanding.points} → {latestFavoriteStanding.points}</Text>
-                      </View>
-                      <View>
-                        <Text style={[styles.evolutionStatLabel, { color: colors.mutedForeground }]}>REGISTROS</Text>
-                        <Text style={[styles.evolutionStatValue, { color: colors.foreground }]}>{favoriteHistory.length}</Text>
-                      </View>
-                    </View>
+                  {evolutionLinePoints.length > 1 ? (
+                  <Svg width="100%" height={76} viewBox="0 0 220 76">
+                  <Polyline points={evolutionLinePoints.map((point) => point.x + "," + point.y).join(" ")} fill="none" stroke={colors.accent} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+                  {evolutionLinePoints.map((point, index) => <Circle key={index} cx={point.x} cy={point.y} r={3.5} fill={colors.accent} />)}
+                  </Svg>
+                  ) : (
+                  <Text style={[styles.evolutionEmpty, { color: colors.mutedForeground }]}>Se ha guardado el primer registro. La evolución aparecerá cuando cambie la clasificación.</Text>
+                  )}
+                  <View style={styles.evolutionStats}>
+                  <View>
+                  <Text style={[styles.evolutionStatLabel, { color: colors.mutedForeground }]}>PUESTO</Text>
+                  <Text style={[styles.evolutionStatValue, { color: colors.foreground }]}>{firstFavoriteStanding?.position ?? latestFavoriteStanding.position} → {latestFavoriteStanding.position}</Text>
+                  </View>
+                  <View>
+                  <Text style={[styles.evolutionStatLabel, { color: colors.mutedForeground }]}>PUNTOS</Text>
+                  <Text style={[styles.evolutionStatValue, { color: colors.foreground }]}>{firstFavoriteStanding?.points ?? latestFavoriteStanding.points} → {latestFavoriteStanding.points}</Text>
+                  </View>
+                  <View>
+                  <Text style={[styles.evolutionStatLabel, { color: colors.mutedForeground }]}>REGISTROS</Text>
+                  <Text style={[styles.evolutionStatValue, { color: colors.foreground }]}>{favoriteHistory.length}</Text>
+                  </View>
+                  </View>
                   </>
-                ) : (
+                  ) : (
                   <Text style={[styles.evolutionEmpty, { color: colors.mutedForeground }]}>Todavía no hay snapshots para este equipo.</Text>
-                )}
-              </View>
-            ) : null}
+                  )}
+                  </View>
+                  ) : null}
+                </React.Fragment>
+              ))}
+            </View>
           </>
         ) : (
           <View style={styles.emptyState}>
