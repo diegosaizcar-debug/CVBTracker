@@ -180,8 +180,6 @@ export default function StandingsScreen() {
     useLeagueSelection();
   const [refreshing, setRefreshing] = useState(false);
   const [expandedTeam, setExpandedTeam] = useState<string | null>(null);
-  const [compareTeamA, setCompareTeamA] = useState<string | null>(null);
-  const [compareTeamB, setCompareTeamB] = useState<string | null>(null);
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const { data, error, isLoading, refetch } = useGetCompetition(
     { refresh: false },
@@ -269,29 +267,6 @@ export default function StandingsScreen() {
   const sortedStandings = [...(group?.standings ?? [])].sort(
     (a, b) => a.position - b.position,
   );
-  const comparisonA = sortedStandings.find((item) => item.team === compareTeamA) ?? sortedStandings[0];
-  const comparisonB = sortedStandings.find((item) => item.team === compareTeamB && item.team !== comparisonA?.team)
-    ?? sortedStandings.find((item) => item.team !== comparisonA?.team);
-  const cycleComparisonTeam = (side: "a" | "b", delta: number) => {
-    if (sortedStandings.length < 2) return;
-    const current = side === "a" ? comparisonA : comparisonB;
-    const currentIndex = Math.max(0, sortedStandings.findIndex((item) => item.team === current?.team));
-    const next = sortedStandings[(currentIndex + delta + sortedStandings.length) % sortedStandings.length];
-    if (side === "a") {
-      setCompareTeamA(next.team);
-      if (next.team === comparisonB?.team) setCompareTeamB(comparisonA?.team ?? null);
-    } else {
-      setCompareTeamB(next.team);
-      if (next.team === comparisonA?.team) setCompareTeamA(comparisonB?.team ?? null);
-    }
-  };
-  const comparisonMetrics = comparisonA && comparisonB ? [
-    { label: "Puntos", a: comparisonA.points, b: comparisonB.points, format: (v: number) => String(v), neutral: false },
-    { label: "Puntos / partido", a: comparisonA.played ? comparisonA.points / comparisonA.played : 0, b: comparisonB.played ? comparisonB.points / comparisonB.played : 0, format: (v: number) => v.toFixed(2), neutral: false },
-    { label: "Victorias", a: comparisonA.played ? (comparisonA.wins3 + comparisonA.wins2) / comparisonA.played * 100 : 0, b: comparisonB.played ? (comparisonB.wins3 + comparisonB.wins2) / comparisonB.played * 100 : 0, format: (v: number) => Math.round(v) + "%", neutral: false },
-    { label: "Ratio de sets", a: comparisonA.setsFor + comparisonA.setsAgainst ? comparisonA.setsFor / (comparisonA.setsFor + comparisonA.setsAgainst) * 100 : 0, b: comparisonB.setsFor + comparisonB.setsAgainst ? comparisonB.setsFor / (comparisonB.setsFor + comparisonB.setsAgainst) * 100 : 0, format: (v: number) => Math.round(v) + "%", neutral: false },
-    { label: "Partidos jugados", a: comparisonA.played, b: comparisonB.played, format: (v: number) => String(v), neutral: true },
-  ] : [];
   return (
     <View
       style={[
@@ -468,50 +443,6 @@ export default function StandingsScreen() {
               </View>
             </View>
 
-            {comparisonA && comparisonB ? (
-              <View style={[styles.comparisonCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                <View style={styles.comparisonHeading}>
-                  <View>
-                    <Text style={[styles.evolutionTitle, { color: colors.foreground }]}>COMPARADOR DE EQUIPOS</Text>
-                    <Text style={[styles.evolutionSubtitle, { color: colors.mutedForeground }]}>Estadísticas de este grupo y temporada</Text>
-                  </View>
-                  <Feather name="bar-chart-2" size={18} color={colors.primary} />
-                </View>
-                <View style={styles.comparisonTeams}>
-                  {(["a", "b"] as const).map((side) => {
-                    const team = side === "a" ? comparisonA : comparisonB;
-                    return (
-                      <View key={side} style={[styles.comparisonTeam, { backgroundColor: colors.secondary }]}>
-                        <TeamLogo name={team.team} logo={team.logo} size={34} />
-                        <Text numberOfLines={2} style={[styles.comparisonTeamName, { color: colors.foreground }]}>{team.team}</Text>
-                        <View style={styles.comparisonControls}>
-                          <Pressable accessibilityRole="button" accessibilityLabel={`Equipo anterior, lado ${side}`} onPress={() => cycleComparisonTeam(side, -1)} style={styles.comparisonArrow}>
-                            <Feather name="chevron-left" size={17} color={colors.primary} />
-                          </Pressable>
-                          <Text style={[styles.comparisonPosition, { color: colors.mutedForeground }]}>#{team.position}</Text>
-                          <Pressable accessibilityRole="button" accessibilityLabel={`Equipo siguiente, lado ${side}`} onPress={() => cycleComparisonTeam(side, 1)} style={styles.comparisonArrow}>
-                            <Feather name="chevron-right" size={17} color={colors.primary} />
-                          </Pressable>
-                        </View>
-                      </View>
-                    );
-                  })}
-                </View>
-                <View style={styles.comparisonMetricList}>
-                  {comparisonMetrics.map((metric) => {
-                    const winner = metric.neutral || metric.a === metric.b ? null : metric.a > metric.b ? "a" : "b";
-                    return (
-                      <View key={metric.label} style={[styles.comparisonMetricRow, { borderTopColor: colors.border }]}>
-                        <Text style={[styles.comparisonMetricValue, { color: winner === "a" ? colors.primary : colors.foreground }]}>{metric.format(metric.a)}</Text>
-                        <Text style={[styles.comparisonMetricLabel, { color: colors.mutedForeground }]}>{metric.label}</Text>
-                        <Text style={[styles.comparisonMetricValue, { color: winner === "b" ? colors.primary : colors.foreground }]}>{metric.format(metric.b)}</Text>
-                      </View>
-                    );
-                  })}
-                </View>
-                <Text style={[styles.evolutionSubtitle, { color: colors.mutedForeground }]}>El valor resaltado indica la ventaja estadística; no garantiza el resultado de un partido.</Text>
-              </View>
-            ) : null}
             <View style={styles.standingsList}>
               {sortedStandings.map((standing) => (
                 <React.Fragment key={`${group.id}-${standing.position}-${standing.team}`}>
@@ -835,18 +766,6 @@ const styles = StyleSheet.create({
   movementText: { fontSize: 9, fontWeight: "800" },
   formRow: { flexDirection: "row", gap: 3, marginTop: 1 },
   formDot: { width: 6, height: 6, borderRadius: 3 },
-  comparisonCard: { borderWidth: 1, borderRadius: 16, padding: 14, marginTop: 16, gap: 12 },
-  comparisonHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  comparisonTeams: { flexDirection: "row", gap: 9 },
-  comparisonTeam: { flex: 1, minWidth: 0, borderRadius: 12, padding: 9, alignItems: "center", gap: 6 },
-  comparisonTeamName: { fontSize: 11, fontWeight: "700", textAlign: "center", minHeight: 30 },
-  comparisonControls: { flexDirection: "row", alignItems: "center", gap: 8 },
-  comparisonArrow: { width: 28, height: 28, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(128,128,128,0.12)" },
-  comparisonPosition: { fontSize: 10, fontWeight: "700" },
-  comparisonMetricList: { gap: 0 },
-  comparisonMetricRow: { borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  comparisonMetricLabel: { flex: 1, textAlign: "center", fontSize: 10, fontWeight: "600" },
-  comparisonMetricValue: { minWidth: 48, textAlign: "center", fontSize: 12, fontWeight: "800" },
   teamProfileCard: { borderWidth: 1, borderRadius: 18, padding: 16, marginTop: 16, gap: 13 },
   profileStats: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   venueStatsRow: { flexDirection: "row", gap: 9 },
