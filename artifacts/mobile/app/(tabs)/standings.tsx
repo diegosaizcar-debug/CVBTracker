@@ -5,6 +5,7 @@ import {
   useGetCompetition,
   customFetch,
   type Standing,
+  type Match,
 } from "@workspace/api-client-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
@@ -44,10 +45,14 @@ type CompetitionEvolutionResponse = {
 function StandingItem({
   standing,
   isFavorite,
+  movement,
+  form,
   onPress,
 }: {
   standing: StandingRow;
   isFavorite: boolean;
+  movement: number | null;
+  form: Array<"W" | "L">;
   onPress: () => void;
 }) {
   const colors = useColors();
@@ -112,6 +117,25 @@ function StandingItem({
           Sets {standing.setsFor}–{standing.setsAgainst}
         </Text>
       </View>
+      <View style={styles.movementBlock}>
+        {movement !== null ? (
+          <>
+            <Feather
+              name={movement > 0 ? "trending-up" : movement < 0 ? "trending-down" : "minus"}
+              size={13}
+              color={movement > 0 ? "#16A34A" : movement < 0 ? "#DC2626" : colors.mutedForeground}
+            />
+            <Text style={[styles.movementText, { color: movement > 0 ? "#16A34A" : movement < 0 ? "#DC2626" : colors.mutedForeground }]}>
+              {movement > 0 ? `+${movement}` : movement < 0 ? `${movement}` : "—"}
+            </Text>
+          </>
+        ) : null}
+        <View style={styles.formRow}>
+          {form.map((result, index) => (
+            <View key={`${standing.team}-form-${index}`} style={[styles.formDot, { backgroundColor: result === "W" ? "#16A34A" : "#DC2626" }]} />
+          ))}
+        </View>
+      </View>
       <View style={styles.pointsBlock}>
         <Text style={[styles.pointsValue, { color: colors.primary }]}>
           {standing.points}
@@ -148,11 +172,34 @@ export default function StandingsScreen() {
   const evolutionQuery = useQuery({
     queryKey: ["competition-evolution", group?.id],
     queryFn: () => customFetch<CompetitionEvolutionResponse>("/api/competition/evolution?groupId=" + encodeURIComponent(group!.id), { responseType: "json" }),
-    enabled: Boolean(group?.id && favoriteTeam),
+    enabled: Boolean(group?.id),
     staleTime: HOUR_MS,
     refetchInterval: HOUR_MS,
   });
-  const favoriteSnapshots = evolutionQuery.data?.groups.find((item) => item.id === group?.id)?.snapshots ?? [];
+  const groupSnapshots = evolutionQuery.data?.groups.find((item) => item.id === group?.id)?.snapshots ?? [];
+  const previousSnapshot = groupSnapshots.length > 1 ? groupSnapshots[groupSnapshots.length - 2] : undefined;
+  const getMovement = (team: string, position: number) => {
+    const previousPosition = previousSnapshot?.standings.find((item) => item.team === team)?.position;
+    return previousPosition === undefined ? null : previousPosition - position;
+  };
+  const getTeamForm = (team: string): Array<"W" | "L"> => {
+    const finished = (group?.matches ?? [])
+      .filter((match) => match.status === "finished" && (match.homeTeam === team || match.awayTeam === team) && Boolean(match.score))
+      .map((match) => {
+        const score = match.score?.match(/^\\s*(\\d+)\\s*[-–:]\\s*(\\d+)/);
+        if (!score) return null;
+        const homeSets = Number(score[1]);
+        const awaySets = Number(score[2]);
+        if (homeSets === awaySets) return null;
+        const won = match.homeTeam === team ? homeSets > awaySets : awaySets > homeSets;
+        return { date: match.date ? new Date(match.date).getTime() : 0, result: won ? "W" as const : "L" as const };
+      })
+      .filter((item): item is { date: number; result: "W" | "L" } => item !== null)
+      .sort((a, b) => b.date - a.date)
+      .slice(0, 5);
+    return finished.map((item) => item.result).reverse();
+  };
+  const favoriteSnapshots = groupSnapshots;
   const favoriteHistory = favoriteSnapshots.map((snapshot) => ({
     capturedAt: snapshot.capturedAt,
     standing: snapshot.standings.find((item) => item.team === favoriteTeam),
@@ -377,6 +424,8 @@ export default function StandingsScreen() {
                   key={`${group.id}-${standing.position}-${standing.team}`}
                   standing={standing}
                   isFavorite={favoriteTeam === standing.team}
+                  movement={getMovement(standing.team, standing.position)}
+                  form={getTeamForm(standing.team)}
                   onPress={() =>
                     selectFavoriteTeam(
                       favoriteTeam === standing.team ? null : standing.team,
@@ -385,6 +434,38 @@ export default function StandingsScreen() {
                 />
               ))}
             </View>
+            {favoriteTeam ? (
+              <View style={[styles.teamProfileCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <View style={styles.evolutionHeader}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.evolutionTitle, { color: colors.foreground }]}>Ficha de {favoriteTeam}</Text>
+                    <Text style={[styles.evolutionSubtitle, { color: colors.mutedForeground }]}>Resumen de la temporada actual</Text>
+                  </View>
+                  <TeamLogo name={favoriteTeam} logo={sortedStandings.find((item) => item.team === favoriteTeam)?.logo} size={38} />
+                </View>
+                {(() => {
+                  const selected = sortedStandings.find((item) => item.team === favoriteTeam);
+                  return selected ? (
+                    <>
+                      <View style={styles.profileStats}>
+                        <View><Text style={[styles.evolutionStatLabel, { color: colors.mutedForeground }]}>PARTIDOS</Text><Text style={[styles.evolutionStatValue, { color: colors.foreground }]}>{selected.played}</Text></View>
+                        <View><Text style={[styles.evolutionStatLabel, { color: colors.mutedForeground }]}>VICTORIAS</Text><Text style={[styles.evolutionStatValue, { color: colors.foreground }]}>{selected.wins3 + selected.wins2}</Text></View>
+                        <View><Text style={[styles.evolutionStatLabel, { color: colors.mutedForeground }]}>DERROTAS</Text><Text style={[styles.evolutionStatValue, { color: colors.foreground }]}>{selected.losses1 + selected.losses0}</Text></View>
+                        <View><Text style={[styles.evolutionStatLabel, { color: colors.mutedForeground }]}>PUNTOS</Text><Text style={[styles.evolutionStatValue, { color: colors.foreground }]}>{selected.points}</Text></View>
+                      </View>
+                      <Text style={[styles.evolutionSubtitle, { color: colors.mutedForeground }]}>Últimos partidos</Text>
+                      <View style={styles.profileFormRow}>
+                        {getTeamForm(favoriteTeam).length ? getTeamForm(favoriteTeam).map((result, index) => (
+                          <View key={`profile-form-${index}`} style={[styles.profileFormItem, { backgroundColor: result === "W" ? "#16A34A" : "#DC2626" }]}>
+                            <Text style={styles.profileFormText}>{result === "W" ? "V" : "D"}</Text>
+                          </View>
+                        )) : <Text style={[styles.evolutionEmpty, { color: colors.mutedForeground }]}>Aún no hay resultados suficientes.</Text>}
+                      </View>
+                    </>
+                  ) : null;
+                })()}
+              </View>
+            ) : null}
             {favoriteTeam ? (
               <View style={[styles.evolutionCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <View style={styles.evolutionHeader}>
@@ -619,6 +700,15 @@ const styles = StyleSheet.create({
     fontSize: 10,
     marginTop: 2,
   },
+  movementBlock: { minWidth: 26, alignItems: "center", justifyContent: "center", gap: 2 },
+  movementText: { fontSize: 9, fontWeight: "800" },
+  formRow: { flexDirection: "row", gap: 2, marginTop: 2 },
+  formDot: { width: 5, height: 5, borderRadius: 3 },
+  teamProfileCard: { borderWidth: 1, borderRadius: 16, padding: 14, marginTop: 16, gap: 10 },
+  profileStats: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
+  profileFormRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  profileFormItem: { width: 25, height: 25, borderRadius: 7, alignItems: "center", justifyContent: "center" },
+  profileFormText: { color: "#FFFFFF", fontSize: 11, fontWeight: "800" },
   pointsBlock: {
     minWidth: 35,
     alignItems: "center",
