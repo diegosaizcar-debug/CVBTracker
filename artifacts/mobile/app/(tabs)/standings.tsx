@@ -180,6 +180,7 @@ export default function StandingsScreen() {
     useLeagueSelection();
   const [refreshing, setRefreshing] = useState(false);
   const [expandedTeam, setExpandedTeam] = useState<string | null>(null);
+  const [scenario, setScenario] = useState<Record<string, string>>({});
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const { data, error, isLoading, refetch } = useGetCompetition(
     { refresh: false },
@@ -267,6 +268,24 @@ export default function StandingsScreen() {
   const sortedStandings = [...(group?.standings ?? [])].sort(
     (a, b) => a.position - b.position,
   );
+  const scenarioMatches = (group?.matches ?? []).filter((match) => !["finished", "postponed", "suspended", "bye"].includes(match.status));
+  const simulatedStandings = sortedStandings.map((standing) => ({ ...standing }));
+  for (const match of scenarioMatches) {
+    const winner = scenario[match.id];
+    if (!winner) continue;
+    const home = simulatedStandings.find((item) => item.team === match.homeTeam);
+    const away = simulatedStandings.find((item) => item.team === match.awayTeam);
+    if (!home || !away) continue;
+    home.played += 1; away.played += 1;
+    if (winner === match.homeTeam) {
+      home.wins3 += 1; home.points += 3; home.setsFor += 3; home.setsAgainst += 1;
+      away.losses0 += 1; away.setsFor += 1; away.setsAgainst += 3;
+    } else {
+      away.wins3 += 1; away.points += 3; away.setsFor += 3; away.setsAgainst += 1;
+      home.losses0 += 1; home.setsFor += 1; home.setsAgainst += 3;
+    }
+  }
+  simulatedStandings.sort((a,b) => b.points-a.points || (b.wins3+b.wins2)-(a.wins3+a.wins2) || (b.setsFor-b.setsAgainst)-(a.setsFor-a.setsAgainst));
   return (
     <View
       style={[
@@ -443,6 +462,34 @@ export default function StandingsScreen() {
               </View>
             </View>
 
+            <View style={[styles.simulatorCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View style={styles.simulatorHeading}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.evolutionTitle, { color: colors.foreground }]}>SIMULADOR DE CLASIFICACIÓN</Text>
+                  <Text style={[styles.evolutionSubtitle, { color: colors.mutedForeground }]}>Prueba resultados sin alterar la clasificación oficial.</Text>
+                </View>
+                <Pressable onPress={() => setScenario({})}><Text style={{ color: colors.primary, fontSize: 11, fontWeight: "800" }}>Reiniciar</Text></Pressable>
+              </View>
+              <Text style={[styles.evolutionSubtitle, { color: colors.mutedForeground }]}>Supuesto simplificado: cada victoria simulada es 3–1 y suma 3 puntos al ganador y 0 al perdedor.</Text>
+              {scenarioMatches.slice(0, 10).map((match) => (
+                <View key={match.id} style={[styles.simulatorMatch, { borderTopColor: colors.border }]}>
+                  <Text numberOfLines={2} style={[styles.simulatorMatchName, { color: colors.foreground }]}>{match.homeTeam} – {match.awayTeam}</Text>
+                  {([match.homeTeam, match.awayTeam] as const).map((team) => (
+                    <Pressable key={team} onPress={() => setScenario((old) => ({ ...old, [match.id]: old[match.id] === team ? "" : team }))} style={[styles.simulatorPick, { backgroundColor: scenario[match.id] === team ? colors.accent : colors.secondary }]}>
+                      <Text numberOfLines={1} style={{ color: scenario[match.id] === team ? colors.accentForeground : colors.foreground, fontSize: 9, fontWeight: "800" }}>{team}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              ))}
+              <Text style={[styles.evolutionTitle, { color: colors.foreground, marginTop: 6 }]}>TABLA HIPOTÉTICA</Text>
+              {simulatedStandings.map((team, index) => (
+                <View key={team.team} style={[styles.simulatorRank, { borderTopColor: colors.border }]}>
+                  <Text style={[styles.movementText, { color: colors.mutedForeground }]}>{index + 1}.</Text>
+                  <Text numberOfLines={1} style={[styles.simulatorTeamName, { color: colors.foreground }]}>{team.team}</Text>
+                  <Text style={[styles.simulatorPoints, { color: colors.primary }]}>{team.points} pts</Text>
+                </View>
+              ))}
+            </View>
             <View style={styles.standingsList}>
               {sortedStandings.map((standing) => (
                 <React.Fragment key={`${group.id}-${standing.position}-${standing.team}`}>
