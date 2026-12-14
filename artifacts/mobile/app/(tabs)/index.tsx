@@ -18,6 +18,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -26,7 +27,7 @@ import { useColors } from "@/hooks/useColors";
 import { useLeagueSelection } from "@/contexts/LeagueSelectionContext";
 
 const HOUR_MS = 60 * 60 * 1000;
-type MatchFilter = "upcoming" | "results" | "all";
+type MatchFilter = "upcoming" | "results" | "all" | "incidents";
 
 function formatMatchDate(value: string | null): string {
   if (!value) return "Fecha pendiente";
@@ -338,6 +339,7 @@ export default function MatchesScreen() {
     useLeagueSelection();
   const [filter, setFilter] = useState<MatchFilter>("upcoming");
   const [selectedRound, setSelectedRound] = useState<number | null>(null);
+  const [teamSearch, setTeamSearch] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const { data, error, isLoading, refetch } = useGetCompetition(
@@ -370,6 +372,9 @@ export default function MatchesScreen() {
     today.setHours(0, 0, 0, 0);
     const selectedMatches = (group?.matches ?? []).filter((match) => {
       if (selectedRound !== null && match.round !== selectedRound) return false;
+      const query = teamSearch.trim().toLocaleLowerCase("es-ES");
+      if (query && !match.homeTeam.toLocaleLowerCase("es-ES").includes(query) && !match.awayTeam.toLocaleLowerCase("es-ES").includes(query)) return false;
+      if (filter === "incidents" && match.status !== "postponed" && match.status !== "suspended" && !match.changeNotice) return false;
       if (
         favoriteTeam &&
         match.homeTeam !== favoriteTeam &&
@@ -396,7 +401,7 @@ export default function MatchesScreen() {
         : Number.MAX_SAFE_INTEGER;
       return filter === "results" ? second - first : first - second;
     });
-  }, [filter, favoriteTeam, group, selectedRound]);
+  }, [filter, favoriteTeam, group, selectedRound, teamSearch]);
 
   const refreshNow = async () => {
     setRefreshing(true);
@@ -427,6 +432,7 @@ export default function MatchesScreen() {
     { key: "upcoming", label: "Próximos" },
     { key: "results", label: "Resultados" },
     { key: "all", label: "Todos" },
+    { key: "incidents", label: "Avisos" },
   ];
 
   const header = (
@@ -516,6 +522,13 @@ export default function MatchesScreen() {
         onSelectTeam={selectFavoriteTeam}
       />
 
+      <View style={{ marginTop: 12, marginBottom: 8 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12 }}>
+          <Feather name="search" size={16} color={colors.mutedForeground} />
+          <TextInput value={teamSearch} onChangeText={setTeamSearch} placeholder="Buscar equipo en los partidos..." placeholderTextColor={colors.mutedForeground} accessibilityLabel="Buscar equipo en los partidos" returnKeyType="search" style={{ flex: 1, minHeight: 42, color: colors.foreground, fontSize: 13, outlineStyle: "none" as never }} />
+          {teamSearch ? <Pressable accessibilityRole="button" accessibilityLabel="Borrar búsqueda" onPress={() => setTeamSearch("")}><Feather name="x-circle" size={16} color={colors.mutedForeground} /></Pressable> : null}
+        </View>
+      </View>
       <View style={styles.roundSection}>
         <View style={styles.roundHeader}>
           <Text
