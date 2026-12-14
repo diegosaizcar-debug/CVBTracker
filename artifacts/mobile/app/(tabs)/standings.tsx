@@ -19,6 +19,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -188,6 +189,8 @@ export default function StandingsScreen() {
     useLeagueSelection();
   const [refreshing, setRefreshing] = useState(false);
   const [expandedTeam, setExpandedTeam] = useState<string | null>(null);
+  const [teamSearch, setTeamSearch] = useState("");
+  const [sortMode, setSortMode] = useState<"official" | "wins" | "sets">("official");
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const { data, error, isLoading, refetch } = useGetCompetition(
     { refresh: false },
@@ -296,9 +299,13 @@ export default function StandingsScreen() {
         minute: "2-digit",
       })
     : null;
-  const sortedStandings = [...(group?.standings ?? [])].sort(
-    (a, b) => a.position - b.position,
-  );
+  const sortedStandings = [...(group?.standings ?? [])]
+    .filter((standing) => standing.team.toLocaleLowerCase("es-ES").includes(teamSearch.trim().toLocaleLowerCase("es-ES")))
+    .sort((a, b) => {
+      if (sortMode === "wins") return (b.wins3 + b.wins2) - (a.wins3 + a.wins2) || b.points - a.points || a.position - b.position;
+      if (sortMode === "sets") return (b.setsFor - b.setsAgainst) - (a.setsFor - a.setsAgainst) || b.points - a.points || a.position - b.position;
+      return a.position - b.position;
+    });
   return (
     <View
       style={[
@@ -406,6 +413,33 @@ export default function StandingsScreen() {
           onSelectGroup={selectGroup}
           onSelectTeam={selectFavoriteTeam}
         />
+
+        <View style={{ marginTop: 12, marginBottom: 12, gap: 10 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12 }}>
+            <Feather name="search" size={16} color={colors.mutedForeground} />
+            <TextInput value={teamSearch} onChangeText={setTeamSearch} placeholder="Buscar equipo..." placeholderTextColor={colors.mutedForeground} accessibilityLabel="Buscar equipo en la clasificación" returnKeyType="search" style={{ flex: 1, minHeight: 42, color: colors.foreground, fontSize: 13 }} />
+            {teamSearch ? <Pressable accessibilityRole="button" accessibilityLabel="Borrar búsqueda" onPress={() => setTeamSearch("")}><Feather name="x-circle" size={16} color={colors.mutedForeground} /></Pressable> : null}
+          </View>
+          <View style={{ flexDirection: "row", gap: 7 }}>
+            {([{ key: "official", label: "Orden oficial" }, { key: "wins", label: "Victorias" }, { key: "sets", label: "Diferencia de sets" }] as const).map((option) => {
+              const active = sortMode === option.key;
+              return <Pressable key={option.key} accessibilityRole="button" accessibilityState={{ selected: active }} onPress={() => setSortMode(option.key)} style={{ flex: 1, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 5, alignItems: "center", backgroundColor: active ? colors.accent : colors.secondary, borderWidth: 1, borderColor: active ? colors.accent : colors.border }}><Text numberOfLines={1} style={{ color: active ? colors.accentForeground : colors.mutedForeground, fontSize: 10, fontWeight: "800" }}>{option.label}</Text></Pressable>;
+            })}
+          </View>
+        </View>
+
+        {group?.standings?.length ? (
+          <View style={{ flexDirection: "row", gap: 8, marginBottom: 16 }}>
+            {group.standings.slice().sort((a, b) => a.position - b.position).slice(0, 3).map((team, index) => (
+              <View key={team.team} style={{ flex: 1, minWidth: 0, borderRadius: 13, padding: 10, alignItems: "center", backgroundColor: colors.card, borderWidth: 1, borderColor: index === 0 ? colors.accent : colors.border }}>
+                <Text style={{ color: colors.primary, fontSize: 10, fontWeight: "900" }}>{index === 0 ? "🥇 1.º" : index === 1 ? "🥈 2.º" : "🥉 3.º"}</Text>
+                <TeamLogo name={team.team} logo={team.logo} size={30} />
+                <Text numberOfLines={2} style={{ color: colors.foreground, fontSize: 10, fontWeight: "800", textAlign: "center", marginTop: 5 }}>{team.team}</Text>
+                <Text style={{ color: colors.mutedForeground, fontSize: 10, marginTop: 2 }}>{team.points} pts</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
 
         {isLoading ? (
           <View style={styles.emptyState}>
