@@ -24,6 +24,7 @@ function NativeTabLayout() {
         <NativeTabs.Trigger.Label>Partidos</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="analysis"><NativeTabs.Trigger.Icon sf={{ default: "chart.bar", selected: "chart.bar.fill" }} /><NativeTabs.Trigger.Label>Análisis</NativeTabs.Trigger.Label></NativeTabs.Trigger>
+      <NativeTabs.Trigger name="training"><NativeTabs.Trigger.Icon sf={{ default: "figure.volleyball", selected: "figure.volleyball" }} /><NativeTabs.Trigger.Label>Entrenos</NativeTabs.Trigger.Label></NativeTabs.Trigger>
       <NativeTabs.Trigger name="standings">
         <NativeTabs.Trigger.Icon
           sf={{ default: "list.number", selected: "list.number" }}
@@ -101,6 +102,13 @@ function ClassicTabLayout() {
         name="analysis"
         options={{
           title: "Análisis",
+          tabBarIcon: ({ color, focused }) => <Feather name="activity" size={22} color={focused ? colors.primary : colors.mutedForeground} />,
+        }}
+      />
+      <Tabs.Screen
+        name="training"
+        options={{
+          title: "Entrenos",
           tabBarIcon: ({ color, focused }) => <Feather name="activity" size={22} color={focused ? colors.primary : colors.mutedForeground} />,
         }}
       />
