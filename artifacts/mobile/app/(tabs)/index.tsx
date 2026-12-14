@@ -525,7 +525,7 @@ export default function MatchesScreen() {
       <View style={{ marginTop: 12, marginBottom: 8 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12 }}>
           <Feather name="search" size={16} color={colors.mutedForeground} />
-          <TextInput value={teamSearch} onChangeText={setTeamSearch} placeholder="Buscar equipo en los partidos..." placeholderTextColor={colors.mutedForeground} accessibilityLabel="Buscar equipo en los partidos" returnKeyType="search" style={{ flex: 1, minHeight: 42, color: colors.foreground, fontSize: 13, outlineStyle: "none" as never }} />
+          <TextInput value={teamSearch} onChangeText={setTeamSearch} placeholder="Buscar equipo en los partidos..." placeholderTextColor={colors.mutedForeground} accessibilityLabel="Buscar equipo en los partidos" returnKeyType="search" style={{ flex: 1, minHeight: 42, color: colors.foreground, fontSize: 13 }} />
           {teamSearch ? <Pressable accessibilityRole="button" accessibilityLabel="Borrar búsqueda" onPress={() => setTeamSearch("")}><Feather name="x-circle" size={16} color={colors.mutedForeground} /></Pressable> : null}
         </View>
       </View>
