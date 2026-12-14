@@ -69,19 +69,21 @@ function StandingItem({
   isFavorite,
   movement,
   form,
+  streak,
   onPress,
 }: {
   standing: StandingRow;
   isFavorite: boolean;
   movement: number | null;
   form: Array<"W" | "L">;
+  streak: number;
   onPress: () => void;
 }) {
   const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${standing.team}, puesto ${standing.position}, ${standing.points} puntos`}
+      accessibilityLabel={`${standing.team}, puesto ${standing.position}, ${standing.points} puntos, racha de ${streak} victorias`}
       accessibilityState={{ selected: isFavorite }}
       testID={`standing-${standing.position}`}
       onPress={onPress}
@@ -127,6 +129,12 @@ function StandingItem({
           >
             {standing.team}
           </Text>
+          {streak > 0 ? (
+            <View style={styles.streakBadge} testID={`streak-${standing.position}`}>
+              <Feather name="flame" size={14} color="#F97316" />
+              <Text style={styles.streakText}>{streak}</Text>
+            </View>
+          ) : null}
           {isFavorite ? (
             <Feather name="star" size={13} color={colors.accent} />
           ) : null}
@@ -223,6 +231,30 @@ export default function StandingsScreen() {
       .sort((a, b) => b.date - a.date)
       .slice(0, 5);
     return finished.map((item) => item.result).reverse();
+  };
+  const getWinStreak = (team: string): number => {
+    const results = (group?.matches ?? [])
+      .filter((match) => match.status === "finished" &&
+        (match.homeTeam === team || match.awayTeam === team) && Boolean(match.score))
+      .map((match) => {
+        const score = match.score?.match(/^\\s*(\\d+)\\s*[-–:]\\s*(\\d+)/);
+        if (!score) return null;
+        const homeSets = Number(score[1]);
+        const awaySets = Number(score[2]);
+        if (homeSets === awaySets) return null;
+        return {
+          date: match.date ? new Date(match.date).getTime() : 0,
+          won: match.homeTeam === team ? homeSets > awaySets : awaySets > homeSets,
+        };
+      })
+      .filter((item): item is { date: number; won: boolean } => item !== null)
+      .sort((a, b) => b.date - a.date);
+    let streak = 0;
+    for (const result of results) {
+      if (!result.won) break;
+      streak += 1;
+    }
+    return streak;
   };
   const favoriteSnapshots = groupSnapshots;
   const favoriteHistory = favoriteSnapshots.map((snapshot) => ({
@@ -451,6 +483,7 @@ export default function StandingsScreen() {
                     isFavorite={favoriteTeam === standing.team}
                     movement={getMovement(standing.team, standing.position)}
                     form={getTeamForm(standing.team)}
+                    streak={getWinStreak(standing.team)}
                     onPress={() => {
                       const nextTeam = expandedTeam === standing.team ? null : standing.team;
                       setExpandedTeam(nextTeam);
@@ -753,6 +786,8 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     flexShrink: 1,
   },
+  streakBadge: { flexDirection: "row", alignItems: "center", gap: 2, borderRadius: 8, paddingHorizontal: 5, paddingVertical: 2, backgroundColor: "#F9731618" },
+  streakText: { color: "#F97316", fontSize: 11, fontWeight: "900" },
   teamStats: {
     fontSize: 10,
     marginTop: 3,
