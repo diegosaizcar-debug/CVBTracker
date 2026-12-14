@@ -131,7 +131,7 @@ function StandingItem({
           </Text>
           {streak > 0 ? (
             <View style={styles.streakBadge} testID={`streak-${standing.position}`}>
-              <Feather name="flame" size={14} color="#F97316" />
+              <Text style={styles.streakFlame}>🔥</Text>
               <Text style={styles.streakText}>{streak}</Text>
             </View>
           ) : null}
@@ -788,6 +788,7 @@ const styles = StyleSheet.create({
   },
   streakBadge: { flexDirection: "row", alignItems: "center", gap: 2, borderRadius: 8, paddingHorizontal: 5, paddingVertical: 2, backgroundColor: "#F9731618" },
   streakText: { color: "#F97316", fontSize: 11, fontWeight: "900" },
+  streakFlame: { fontSize: 15, lineHeight: 18 },
   teamStats: {
     fontSize: 10,
     marginTop: 3,
